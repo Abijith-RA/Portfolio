@@ -211,14 +211,6 @@ export default function ScrollCharacter({ currentView = 'home' }) {
       return;
     }
 
-    try {
-      if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-        return;
-      }
-    } catch {
-      // ignore
-    }
-
     const canvas = canvasRef.current;
     if (!canvas) return;
 
@@ -228,10 +220,20 @@ export default function ScrollCharacter({ currentView = 'home' }) {
         canvas,
         alpha: true,
         antialias: true,
-        powerPreference: 'high-performance'
+        powerPreference: 'default'
       });
     } catch {
-      return;
+      try {
+        renderer = new THREE.WebGLRenderer({
+          canvas,
+          alpha: true,
+          antialias: false,
+          failIfMajorPerformanceCaveat: false
+        });
+      } catch (err) {
+        console.warn('WebGL unavailable on this device:', err);
+        return;
+      }
     }
 
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
@@ -279,9 +281,10 @@ export default function ScrollCharacter({ currentView = 'home' }) {
     let rigBones = null;
     let isDisposed = false;
 
+    const baseUrl = import.meta.env.BASE_URL || '/';
     const loader = new GLTFLoader();
     loader.load(
-      '/models/companion.glb?v=2',
+      `${baseUrl}models/companion.glb?v=3`,
       (gltf) => {
         if (isDisposed) return;
 

@@ -127,12 +127,6 @@
   z-index: 120;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .scroll-character-canvas {
-    display: none;
-  }
-}
-
 .nav-actions {
   display: flex;
   align-items: center;
