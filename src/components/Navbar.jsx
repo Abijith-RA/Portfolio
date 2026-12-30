@@ -2,134 +2,121 @@
  * ==============================================================================
  * Navigation Bar Component (src/components/Navbar.jsx)
  * ==============================================================================
- * Purpose: Top sticky header featuring brand logo, dynamic section navigation links,
- *          and action CTA button with multi-view routing support.
- * Appears: Fixed at the top of the portfolio website on all screen sizes.
+ * Purpose: Minimal obsidian header with brand identity, subtle social/contact
+ *          icon links driven by content/profile.md, and live scroll progress rail.
  * ==============================================================================
  */
 
-import { useState, useEffect, useMemo } from 'react';
-import { Cpu, Menu, X, Zap } from 'lucide-react';
+import { useState, useEffect } from 'react';
+import { Mail } from 'lucide-react';
+import { GithubIcon, LinkedinIcon } from './Icons';
 
-export default function Navbar({ profile, projects, skills, experience, onNavigate, currentView = 'home' }) {
+export default function Navbar({ profile, onNavigate, currentView = 'home' }) {
   const [scrolled, setScrolled] = useState(false);
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [scrollProgress, setScrollProgress] = useState(0);
 
   useEffect(() => {
     const handleScroll = () => {
-      setScrolled(window.scrollY > 20);
+      const y = window.scrollY;
+      setScrolled(y > 20);
+
+      const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+      if (docHeight > 0) {
+        setScrollProgress(Math.min(100, Math.max(0, (y / docHeight) * 100)));
+      } else {
+        setScrollProgress(0);
+      }
     };
-    window.addEventListener('scroll', handleScroll);
+
+    handleScroll();
+    window.addEventListener('scroll', handleScroll, { passive: true });
     return () => window.removeEventListener('scroll', handleScroll);
-  }, []);
-
-  // Compute nav links (About, Projects, Skills, Experience, Contact)
-  const navLinks = useMemo(() => {
-    const links = [];
-    links.push({ id: 'about', label: 'About', href: '#hero' });
-    links.push({ id: 'projects', label: 'Projects', href: '#/projects' });
-    links.push({ id: 'skills', label: 'Skills', href: '#/skills' });
-    if (experience && experience.length > 0) links.push({ id: 'experience', label: 'Experience', href: '#experience' });
-    links.push({ id: 'contact', label: 'Contact', href: '#contact' });
-    return links;
-  }, [experience]);
-
-  const handleLinkClick = (e, link) => {
-    if (link.id === 'skills') {
-      e.preventDefault();
-      setMobileMenuOpen(false);
-      if (onNavigate) {
-        onNavigate('skills');
-      } else {
-        window.location.hash = '#/skills';
-      }
-    } else if (link.id === 'projects') {
-      e.preventDefault();
-      setMobileMenuOpen(false);
-      if (onNavigate) {
-        onNavigate('projects');
-      } else {
-        window.location.hash = '#/projects';
-      }
-    } else {
-      if (currentView !== 'home' && onNavigate) {
-        onNavigate('home', link.href);
-      }
-      setMobileMenuOpen(false);
-    }
-  };
+  }, [currentView]);
 
   const handleBrandClick = (e) => {
+    e.preventDefault();
     if (currentView !== 'home' && onNavigate) {
-      e.preventDefault();
       onNavigate('home', '#hero');
+    } else {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
     }
   };
+
+  const githubUrl = profile?.github || profile?.github_url || '';
+  const linkedinUrl = profile?.linkedin || profile?.linkedin_url || '';
+  const emailRaw = profile?.email || '';
+  const emailUrl = emailRaw
+    ? emailRaw.startsWith('mailto:')
+      ? emailRaw
+      : `mailto:${emailRaw}`
+    : '';
 
   return (
     <nav className={`navbar-header ${scrolled ? 'scrolled' : ''}`}>
       <div className="nav-container">
-        {/* Brand Identity */}
+        {/* Left: Brand Mark */}
         <a href="#hero" className="nav-brand" onClick={handleBrandClick}>
           <div className="brand-icon">
-            <img src="/favicon.png" alt="AbijithRA Logo" style={{ width: '24px', height: '24px', borderRadius: '4px', objectFit: 'cover' }} />
+            <img
+              src="/favicon.png?v=2"
+              alt="AbijithRA Logo"
+              style={{
+                width: '22px',
+                height: '22px',
+                borderRadius: '4px',
+                objectFit: 'cover',
+                filter: 'grayscale(100%) contrast(1.15)'
+              }}
+            />
           </div>
           <span className="brand-text">
             {profile?.name ? profile.name.toUpperCase() : 'PORTFOLIO'}
           </span>
         </a>
 
-        {/* Dynamic Desktop Navigation Links */}
-        <div className="nav-links-desktop">
-          {navLinks.map((link) => (
+        {/* Right: Minimal Monochrome Quick-Connect Icons */}
+        <div className="nav-icon-links">
+          {githubUrl && (
             <a
-              key={link.label}
-              href={link.href}
-              className={`nav-link ${currentView === 'skills' && link.id === 'skills' ? 'active-link' : ''}`}
-              onClick={(e) => handleLinkClick(e, link)}
+              href={githubUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="nav-icon-btn"
+              aria-label="GitHub"
+              title="GitHub"
             >
-              {link.label}
+              <GithubIcon size={16} />
             </a>
-          ))}
-        </div>
-
-        {/* Action Button */}
-        <div className="nav-actions">
-          <a
-            href="#contact"
-            className="btn-nav-contact"
-            onClick={(e) => handleLinkClick(e, { id: 'contact', href: '#contact' })}
-          >
-            <Zap size={14} />
-            <span>Let's Connect</span>
-          </a>
-
-          {/* Mobile Drawer Toggle */}
-          <button
-            className="mobile-toggle-btn"
-            onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-            aria-label="Toggle menu"
-          >
-            {mobileMenuOpen ? <X size={24} /> : <Menu size={24} />}
-          </button>
+          )}
+          {linkedinUrl && (
+            <a
+              href={linkedinUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="nav-icon-btn"
+              aria-label="LinkedIn"
+              title="LinkedIn"
+            >
+              <LinkedinIcon size={16} />
+            </a>
+          )}
+          {emailUrl && (
+            <a
+              href={emailUrl}
+              className="nav-icon-btn"
+              aria-label="Email"
+              title={emailRaw}
+            >
+              <Mail size={16} />
+            </a>
+          )}
         </div>
       </div>
 
-      {/* Mobile Drawer Menu */}
-      {mobileMenuOpen && (
-        <div className="mobile-menu-drawer">
-          {navLinks.map((link) => (
-            <a
-              key={link.label}
-              href={link.href}
-              className="mobile-nav-link"
-              onClick={(e) => handleLinkClick(e, link)}
-            >
-              {link.label}
-            </a>
-          ))}
-        </div>
-      )}
+      {/* Razor-thin live scroll progress indicator */}
+      <div className="nav-scroll-track" aria-hidden="true">
+        <div className="nav-scroll-fill" style={{ width: `${scrollProgress}%` }} />
+      </div>
     </nav>
   );
 }

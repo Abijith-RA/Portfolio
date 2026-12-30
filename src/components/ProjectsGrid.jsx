@@ -8,34 +8,35 @@ export default function ProjectsGrid({ projects, onNavigateProjects }) {
   const [selectedCategory, setSelectedCategory] = useState('All');
   const { styleProps: headingStyleProps } = useInteractiveText(12, 6);
 
+  // Show featured projects on the main page when any are marked featured; otherwise show all
+  const homeProjects = useMemo(() => {
+    if (!projects || !Array.isArray(projects)) return [];
+    const featured = projects.filter((p) => p.featured);
+    return featured.length > 0 ? featured : projects;
+  }, [projects]);
+
   // Extract unique categories dynamically from projects list
   const categories = useMemo(() => {
-    if (!projects || !Array.isArray(projects)) return ['All'];
-    const set = new Set(projects.map((p) => p.category).filter(Boolean));
+    const set = new Set(homeProjects.map((p) => p.category).filter(Boolean));
     return ['All', ...Array.from(set)];
-  }, [projects]);
+  }, [homeProjects]);
 
   // Filter projects by active tab selection
   const filteredProjects = useMemo(() => {
-    if (!projects || !Array.isArray(projects)) return [];
-    if (selectedCategory === 'All') return projects;
-    return projects.filter((p) => p.category === selectedCategory);
-  }, [projects, selectedCategory]);
+    if (selectedCategory === 'All') return homeProjects;
+    return homeProjects.filter((p) => p.category === selectedCategory);
+  }, [homeProjects, selectedCategory]);
 
-  if (!projects || projects.length === 0) {
+  if (!homeProjects || homeProjects.length === 0) {
     return null;
   }
 
   return (
     <SectionWrapper id="projects">
       <div className="section-header">
-        <span className="section-subtitle">// FEATURED REPOSITORIES & SYSTEMS</span>
         <h2 className="section-title" {...headingStyleProps}>
-          AI / ML Projects & Deployments
+          Featured Projects
         </h2>
-        <p className="section-description">
-          Hover over any card to trigger the 3D perspective effect. Select categories below to filter projects.
-        </p>
       </div>
 
       {/* Category Filter Tabs */}
@@ -62,15 +63,14 @@ export default function ProjectsGrid({ projects, onNavigateProjects }) {
 
       {/* Explore All Projects CTA Button */}
       {onNavigateProjects && (
-        <div style={{ display: 'flex', justifyContent: 'center', marginTop: '3rem' }}>
+        <div className="section-cta-row">
           <button
             type="button"
-            className="btn-primary-glow"
+            className="btn-secondary-glass"
             onClick={onNavigateProjects}
-            style={{ display: 'inline-flex', alignItems: 'center', gap: '0.65rem' }}
           >
             <span>Explore All Projects</span>
-            <ArrowRight size={18} />
+            <ArrowRight size={17} />
           </button>
         </div>
       )}

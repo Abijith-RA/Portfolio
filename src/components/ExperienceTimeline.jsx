@@ -5,10 +5,10 @@ import { use3DTiltCard } from '../hooks/use3DTiltCard';
 import { useScrollReveal } from '../hooks/useScrollReveal';
 
 function TimelineCardWithTilt({ item, index = 0 }) {
-  const { isHovered, tiltProps } = use3DTiltCard(8, 12);
-  const direction = index % 2 === 0 ? 'left' : 'right';
-  const delay = (index % 4) * 100;
-  const reveal = useScrollReveal({ direction, delay, duration: 550 });
+  const { isHovered, tiltProps } = use3DTiltCard(4, 6);
+  const direction = 'up';
+  const delay = (index % 3) * 90;
+  const reveal = useScrollReveal({ direction, delay, duration: 500 });
 
   const combinedRef = (node) => {
     tiltProps.ref.current = node;
@@ -68,7 +68,6 @@ export default function ExperienceTimeline({ experience }) {
   return (
     <SectionWrapper id="experience">
       <div className="section-header">
-        <span className="section-subtitle">// CAREER MILESTONES</span>
         <h2 className="section-title" {...headingStyleProps}>
           Professional Experience
         </h2>

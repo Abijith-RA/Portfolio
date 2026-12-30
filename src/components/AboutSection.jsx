@@ -110,7 +110,6 @@ export default function AboutSection({ profile }) {
   return (
     <SectionWrapper id="about">
       <div className="section-header">
-        <span className="section-subtitle">// ABOUT ME</span>
         <h2 className="section-title" {...headingStyleProps}>
           About Me
         </h2>

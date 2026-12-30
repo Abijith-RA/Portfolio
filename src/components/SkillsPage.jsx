@@ -9,13 +9,13 @@ import {
   Sparkles,
   Search,
   ArrowLeft,
-  CheckCircle2,
   Wrench,
   Globe,
   Database,
   ShieldCheck,
   GitBranch,
-  Box
+  Box,
+  X
 } from 'lucide-react';
 import { use3DTiltCard } from '../hooks/use3DTiltCard';
 
@@ -42,7 +42,7 @@ function getSkillIcon(skillName = '', categoryName = '') {
   if (name.includes('docker') || name.includes('kubernetes') || name.includes('aws') || cat.includes('cloud') || cat.includes('infra')) {
     return <Cloud size={22} className="skill-icon-accent" />;
   }
-  if (name.includes('database') || name.includes('sql') || name.includes('postgres') || name.includes('supabase')) {
+  if (name.includes('database') || name.includes('sql') || name.includes('postgres')) {
     return <Database size={22} className="skill-icon-accent" />;
   }
   if (name.includes('git') || name.includes('ci/cd') || name.includes('pipeline')) {
@@ -66,7 +66,7 @@ function getCategoryIcon(catName = '') {
 }
 
 function SkillCard({ skill }) {
-  const { isHovered, tiltProps } = use3DTiltCard(6, 8);
+  const { isHovered, tiltProps } = use3DTiltCard(4, 6);
   const icon = getSkillIcon(skill.name, skill.category);
 
   return (
@@ -142,8 +142,30 @@ export default function SkillsPage({ skills = [], onNavigateHome }) {
             <h1 className="skills-page-title">Technical Mastery & Stack</h1>
           </div>
 
-          {/* Minimal Category Filter Pills */}
+          {/* Search & Category Filter Controls */}
           <div className="skills-controls-bar">
+            <div className="skills-search-box">
+              <Search size={16} className="search-icon" />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Filter skills (e.g. Python, Pandas, Git)..."
+                className="skills-search-input"
+                aria-label="Filter skills"
+              />
+              {searchQuery && (
+                <button
+                  type="button"
+                  className="clear-search-btn"
+                  onClick={() => setSearchQuery('')}
+                  aria-label="Clear search"
+                >
+                  <X size={15} />
+                </button>
+              )}
+            </div>
+
             <div className="skills-category-tabs">
               {categories.map((cat) => (
                 <button

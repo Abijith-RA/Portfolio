@@ -8,14 +8,13 @@
     "dev:firefox": "vite --open firefox",
     "build": "vite build",
     "lint": "oxlint",
-    "preview": "vite preview",
-    "keep-alive": "node scripts/keep-alive.js"
+    "preview": "vite preview"
   },
   "dependencies": {
-    "@supabase/supabase-js": "^2.110.8",
     "lucide-react": "^1.27.0",
     "react": "^19.2.7",
-    "react-dom": "^19.2.7"
+    "react-dom": "^19.2.7",
+    "three": "^0.188.0"
   },
   "devDependencies": {
     "@types/react": "^19.2.17",

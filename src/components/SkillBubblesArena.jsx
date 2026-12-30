@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
 
 export default function SkillBubblesArena({ skills = [] }) {
   const containerRef = useRef(null);
@@ -20,22 +20,18 @@ export default function SkillBubblesArena({ skills = [] }) {
     const particles = [];
     const wallRipples = [];
 
-    let clickReactionTimer = 0;
-    let isHoveringAny = false;
-
-    // Default fallback skills
     const defaultUserSkills = [
       { name: 'Python' },
-      { name: 'Numpy' },
+      { name: 'NumPy' },
       { name: 'Pandas' },
-      { name: 'matplotlib' },
+      { name: 'Matplotlib' },
       { name: 'Git' }
     ];
 
-    const rawList = (Array.isArray(skills) && skills.length > 0) ? skills : defaultUserSkills;
+    const rawList = Array.isArray(skills) && skills.length > 0 ? skills : defaultUserSkills;
 
     const activeList = rawList
-      .map(item => {
+      .map((item) => {
         if (!item) return null;
         if (typeof item === 'string') return { name: item.trim() };
         if (typeof item === 'object') {
@@ -44,23 +40,23 @@ export default function SkillBubblesArena({ skills = [] }) {
         }
         return null;
       })
-      .filter(item => item && item.name.length > 0);
+      .filter((item) => item && item.name.length > 0);
 
     const displaySkills = activeList.length > 0 ? activeList : defaultUserSkills;
 
     let nodes = [];
 
-    const spawnParticles = (x, y, count = 10, color = '#38bdf8') => {
+    const spawnParticles = (x, y, count = 10, color = '#e4e4e7') => {
       for (let i = 0; i < count; i++) {
         const angle = Math.random() * Math.PI * 2;
-        const speed = Math.random() * 4 + 1.2;
+        const speed = Math.random() * 3.6 + 1.1;
         particles.push({
           x,
           y,
           vx: Math.cos(angle) * speed,
           vy: Math.sin(angle) * speed,
-          alpha: 1.0,
-          size: Math.random() * 3 + 1.5,
+          alpha: 0.9,
+          size: Math.random() * 2.2 + 1.2,
           color
         });
       }
@@ -72,8 +68,8 @@ export default function SkillBubblesArena({ skills = [] }) {
         x,
         y,
         radius: 4,
-        maxRadius: 36,
-        alpha: 1.0,
+        maxRadius: 34,
+        alpha: 0.75,
         isVertical
       });
     };
@@ -100,7 +96,7 @@ export default function SkillBubblesArena({ skills = [] }) {
         const text = s.name;
         const radius = isMobile
           ? Math.max(38, Math.min(54, text.length * 5 + 18))
-          : Math.max(44, Math.min(64, text.length * 6 + 22));
+          : Math.max(44, Math.min(64, text.length * 5.8 + 22));
 
         const col = idx % cols;
         const row = Math.floor(idx / cols);
@@ -109,7 +105,7 @@ export default function SkillBubblesArena({ skills = [] }) {
         const initialY = pad + row * cellH + cellH / 2 + (Math.random() - 0.5) * (cellH * 0.4);
 
         const angle = Math.random() * Math.PI * 2;
-        const speed = Math.random() * 0.8 + 0.6;
+        const speed = Math.random() * 0.75 + 0.55;
 
         return {
           id: idx,
@@ -148,8 +144,7 @@ export default function SkillBubblesArena({ skills = [] }) {
       if (shockwaves.length >= 3) return;
 
       mouse.isDown = true;
-      clickReactionTimer = 90; // Active reaction for ~1.5 sec
-      const isMobile = typeof window !== 'undefined' && (window.innerWidth <= 768 || ('ontouchstart' in window));
+      const isMobile = typeof window !== 'undefined' && (window.innerWidth <= 768 || 'ontouchstart' in window);
 
       shockwaves.push({
         x: clickX,
@@ -157,9 +152,9 @@ export default function SkillBubblesArena({ skills = [] }) {
         radius: 8,
         maxRadius: isMobile ? 240 : 320,
         speed: isMobile ? 8.5 : 7.0,
-        alpha: 1.0,
-        color: '#38bdf8',
-        width: 3.0
+        alpha: 0.9,
+        color: '#ffffff',
+        width: 2.2
       });
 
       if (shockwaves.length < 3 && !isMobile) {
@@ -167,30 +162,28 @@ export default function SkillBubblesArena({ skills = [] }) {
           x: clickX,
           y: clickY,
           radius: 2,
-          maxRadius: 220,
+          maxRadius: 210,
           speed: 5.2,
-          alpha: 0.8,
-          color: '#60a5fa',
-          width: 2.0
+          alpha: 0.65,
+          color: '#a1a1aa',
+          width: 1.5
         });
       }
 
-      spawnParticles(clickX, clickY, isMobile ? 8 : 16, '#38bdf8');
+      spawnParticles(clickX, clickY, isMobile ? 8 : 14, '#e4e4e7');
 
-      let hitNode = false;
-      nodes.forEach(n => {
+      nodes.forEach((n) => {
         const dx = n.x - clickX;
         const dy = n.y - clickY;
         const dist = Math.sqrt(dx * dx + dy * dy);
 
         if (dist < n.radius + 60) {
-          hitNode = true;
           n.energy = 1.0;
           const launchAngle = Math.atan2(dy, dx) || Math.random() * Math.PI * 2;
-          const impulse = (1 - dist / (n.radius + 180)) * (isMobile ? 7 : 11) + 2.5;
+          const impulse = (1 - dist / (n.radius + 180)) * (isMobile ? 7 : 10.5) + 2.5;
           n.vx += Math.cos(launchAngle) * impulse;
           n.vy += Math.sin(launchAngle) * impulse;
-          spawnParticles(n.x, n.y, isMobile ? 5 : 10, '#38bdf8');
+          spawnParticles(n.x, n.y, isMobile ? 5 : 9, '#ffffff');
         }
       });
     };
@@ -236,7 +229,6 @@ export default function SkillBubblesArena({ skills = [] }) {
 
     const draw = () => {
       time += 0.015;
-      if (clickReactionTimer > 0) clickReactionTimer--;
 
       ctx.clearRect(0, 0, width, height);
 
@@ -245,12 +237,12 @@ export default function SkillBubblesArena({ skills = [] }) {
         return;
       }
 
-      // 1. Subtle Cybernetic Grid
+      // 1. Subtle Ambient Grid
       ctx.save();
-      ctx.strokeStyle = 'rgba(56, 189, 248, 0.04)';
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.025)';
       ctx.lineWidth = 1;
 
-      const gridSize = 40;
+      const gridSize = 48;
       for (let x = 0; x < width; x += gridSize) {
         ctx.beginPath();
         ctx.moveTo(x, 0);
@@ -263,22 +255,13 @@ export default function SkillBubblesArena({ skills = [] }) {
         ctx.lineTo(width, y);
         ctx.stroke();
       }
-
-      // Corner Accents
-      const cornerLen = 14;
-      ctx.strokeStyle = 'rgba(56, 189, 248, 0.25)';
-      ctx.lineWidth = 1.5;
-      ctx.beginPath(); ctx.moveTo(12, 12 + cornerLen); ctx.lineTo(12, 12); ctx.lineTo(12 + cornerLen, 12); ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(width - 12 - cornerLen, 12); ctx.lineTo(width - 12, 12); ctx.lineTo(width - 12, 12 + cornerLen); ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(12, height - 12 - cornerLen); ctx.lineTo(12, height - 12); ctx.lineTo(12 + cornerLen, height - 12); ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(width - 12 - cornerLen, height - 12); ctx.lineTo(width - 12, height - 12); ctx.lineTo(width - 12, height - 12 - cornerLen); ctx.stroke();
       ctx.restore();
 
-      // 2. Render Wall Impact Kinetic Ripples
+      // 2. Wall Impact Kinetic Ripples
       for (let i = wallRipples.length - 1; i >= 0; i--) {
         const wr = wallRipples[i];
-        wr.radius += 1.8;
-        wr.alpha -= 0.035;
+        wr.radius += 1.7;
+        wr.alpha -= 0.032;
 
         if (wr.alpha <= 0 || wr.radius >= wr.maxRadius) {
           wallRipples.splice(i, 1);
@@ -288,15 +271,13 @@ export default function SkillBubblesArena({ skills = [] }) {
         ctx.save();
         ctx.beginPath();
         ctx.arc(wr.x, wr.y, wr.radius, 0, Math.PI * 2);
-        ctx.strokeStyle = `rgba(56, 189, 248, ${Math.max(0, wr.alpha)})`;
-        ctx.lineWidth = 2.0;
-        ctx.shadowColor = '#38bdf8';
-        ctx.shadowBlur = 12;
+        ctx.strokeStyle = `rgba(255, 255, 255, ${Math.max(0, wr.alpha * 0.55)})`;
+        ctx.lineWidth = 1.5;
         ctx.stroke();
         ctx.restore();
       }
 
-      // 3. Render Shockwaves
+      // 3. Shockwaves
       for (let i = shockwaves.length - 1; i >= 0; i--) {
         const sw = shockwaves[i];
         sw.radius += sw.speed;
@@ -310,14 +291,14 @@ export default function SkillBubblesArena({ skills = [] }) {
         ctx.save();
         ctx.beginPath();
         ctx.arc(sw.x, sw.y, sw.radius, 0, Math.PI * 2);
-        ctx.strokeStyle = `rgba(56, 189, 248, ${Math.max(0, sw.alpha)})`;
+        ctx.strokeStyle = `rgba(255, 255, 255, ${Math.max(0, sw.alpha * 0.65)})`;
         ctx.lineWidth = sw.width;
-        ctx.shadowColor = sw.color;
-        ctx.shadowBlur = 16;
+        ctx.shadowColor = 'rgba(255, 255, 255, 0.35)';
+        ctx.shadowBlur = 10;
         ctx.stroke();
         ctx.restore();
 
-        nodes.forEach(n => {
+        nodes.forEach((n) => {
           const dx = n.x - sw.x;
           const dy = n.y - sw.y;
           const dist = Math.sqrt(dx * dx + dy * dy);
@@ -331,7 +312,7 @@ export default function SkillBubblesArena({ skills = [] }) {
         });
       }
 
-      // 4. Render Sparks
+      // 4. Monochrome Sparks
       for (let i = particles.length - 1; i >= 0; i--) {
         const p = particles[i];
         p.x += p.vx;
@@ -350,43 +331,35 @@ export default function SkillBubblesArena({ skills = [] }) {
         ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
         ctx.fillStyle = p.color;
         ctx.globalAlpha = Math.max(0, p.alpha);
-        ctx.shadowColor = p.color;
-        ctx.shadowBlur = 8;
         ctx.fill();
         ctx.restore();
       }
 
       // 5. Physics & Wall Bouncing
-      isHoveringAny = false;
-
       for (let i = 0; i < nodes.length; i++) {
         const n = nodes[i];
 
         if (n.energy > 0) n.energy -= 0.015;
 
-        // Calm, readable ambient float turbulence
-        n.vx += Math.sin(time * 0.9 + i * 1.5) * 0.02;
-        n.vy += Math.cos(time * 0.9 + i * 1.5) * 0.02;
+        n.vx += Math.sin(time * 0.9 + i * 1.5) * 0.018;
+        n.vy += Math.cos(time * 0.9 + i * 1.5) * 0.018;
 
         const currentSpeed = Math.sqrt(n.vx * n.vx + n.vy * n.vy);
 
-        // Dynamic speed damping: High speed from touch/click decelerates smoothly back to readable float (~0.8)
-        if (currentSpeed > 1.2) {
+        if (currentSpeed > 1.15) {
           n.vx *= 0.95;
           n.vy *= 0.95;
-        } else if (currentSpeed < 0.4) {
-          const boostAngle = Math.atan2(n.vy, n.vx) || (Math.random() * Math.PI * 2);
-          n.vx += Math.cos(boostAngle) * 0.15;
-          n.vy += Math.sin(boostAngle) * 0.15;
+        } else if (currentSpeed < 0.38) {
+          const boostAngle = Math.atan2(n.vy, n.vx) || Math.random() * Math.PI * 2;
+          n.vx += Math.cos(boostAngle) * 0.14;
+          n.vy += Math.sin(boostAngle) * 0.14;
         }
 
-        // Cap absolute max speed
         if (currentSpeed > 7.0) {
           n.vx = (n.vx / currentSpeed) * 7.0;
           n.vy = (n.vy / currentSpeed) * 7.0;
         }
 
-        // Soft border repulsion cushion to prevent sticking in corners
         const pad = n.radius + 12;
         const cushionMargin = 50;
         if (n.x < pad + cushionMargin) {
@@ -403,32 +376,30 @@ export default function SkillBubblesArena({ skills = [] }) {
         n.x += n.vx;
         n.y += n.vy;
 
-        // Clean Wall Bouncing with Ripple Waves
         if (n.x < pad) {
           n.x = pad;
           n.vx = Math.abs(n.vx) * 0.92;
           addWallRipple(0, n.y, true);
-          spawnParticles(n.x, n.y, 6, '#38bdf8');
+          spawnParticles(n.x, n.y, 5, '#d4d4d8');
         } else if (n.x > width - pad) {
           n.x = width - pad;
           n.vx = -Math.abs(n.vx) * 0.92;
           addWallRipple(width, n.y, true);
-          spawnParticles(n.x, n.y, 6, '#38bdf8');
+          spawnParticles(n.x, n.y, 5, '#d4d4d8');
         }
 
         if (n.y < pad) {
           n.y = pad;
           n.vy = Math.abs(n.vy) * 0.92;
           addWallRipple(n.x, 0, false);
-          spawnParticles(n.x, n.y, 6, '#38bdf8');
+          spawnParticles(n.x, n.y, 5, '#d4d4d8');
         } else if (n.y > height - pad) {
           n.y = height - pad;
           n.vy = -Math.abs(n.vy) * 0.92;
           addWallRipple(n.x, height, false);
-          spawnParticles(n.x, n.y, 6, '#38bdf8');
+          spawnParticles(n.x, n.y, 5, '#d4d4d8');
         }
 
-        // Fast Touch / Mouse Impulse (Touch/hover launches skills fast!)
         if (mouse.active) {
           const dx = n.x - mouse.x;
           const dy = n.y - mouse.y;
@@ -436,10 +407,8 @@ export default function SkillBubblesArena({ skills = [] }) {
 
           if (dist < n.radius + 80 && dist > 0) {
             n.isHovered = true;
-            isHoveringAny = true;
             n.energy = 1.0;
-            // Strong impulse on touch/hover so skills shoot away fast
-            const force = mouse.isDown ? -6.5 : (1 - dist / (n.radius + 80)) * 5.2;
+            const force = mouse.isDown ? -6.0 : (1 - dist / (n.radius + 80)) * 5.0;
             n.vx += (dx / dist) * force;
             n.vy += (dy / dist) * force;
 
@@ -447,8 +416,8 @@ export default function SkillBubblesArena({ skills = [] }) {
             ctx.beginPath();
             ctx.moveTo(mouse.x, mouse.y);
             ctx.lineTo(n.x, n.y);
-            ctx.strokeStyle = mouse.isDown ? '#38bdf8' : 'rgba(56, 189, 248, 0.45)';
-            ctx.lineWidth = mouse.isDown ? 2.2 : 1.2;
+            ctx.strokeStyle = mouse.isDown ? 'rgba(255, 255, 255, 0.7)' : 'rgba(255, 255, 255, 0.25)';
+            ctx.lineWidth = mouse.isDown ? 1.6 : 1.0;
             ctx.setLineDash([4, 4]);
             ctx.stroke();
             ctx.restore();
@@ -457,6 +426,21 @@ export default function SkillBubblesArena({ skills = [] }) {
           }
         } else {
           n.isHovered = false;
+        }
+
+        // Highlight & gentle landing cushion when the 3D character stands/lands on this bubble
+        const charLand = typeof window !== 'undefined' ? window.__characterArenaLanding : null;
+        if (charLand && charLand.active) {
+          if (charLand.justLandedId === n.id) {
+            n.energy = 1.0;
+            n.vy += 0.55;
+            spawnParticles(n.x, n.y - n.radius, 5, '#e4e4e7');
+            charLand.justLandedId = null;
+          } else if (charLand.currentNodeId === n.id && !charLand.isAirborne) {
+            n.energy = Math.max(n.energy, 0.55);
+            n.vx *= 0.96;
+            n.vy *= 0.96;
+          }
         }
       }
 
@@ -498,13 +482,13 @@ export default function SkillBubblesArena({ skills = [] }) {
             n2.vy += ny * 0.42;
 
             if (Math.abs(n1.vx) > 0.8 || Math.abs(n2.vx) > 0.8) {
-              spawnParticles((n1.x + n2.x) / 2, (n1.y + n2.y) / 2, 5, '#38bdf8');
+              spawnParticles((n1.x + n2.x) / 2, (n1.y + n2.y) / 2, 4, '#d4d4d8');
             }
           }
         }
       }
 
-      // 7. Laser Connections
+      // 7. Monochrome Synaptic Links
       for (let i = 0; i < nodes.length; i++) {
         for (let j = i + 1; j < nodes.length; j++) {
           const n1 = nodes[i];
@@ -514,26 +498,26 @@ export default function SkillBubblesArena({ skills = [] }) {
           const dy = n1.y - n2.y;
           const dist = Math.sqrt(dx * dx + dy * dy);
 
-          if (dist < 230) {
+          if (dist < 225) {
             const isHover = n1.isHovered || n2.isHovered || n1.energy > 0.2 || n2.energy > 0.2;
-            const alpha = (1 - dist / 230) * (isHover ? 0.65 : 0.18);
+            const alpha = (1 - dist / 225) * (isHover ? 0.42 : 0.12);
 
             ctx.save();
             ctx.beginPath();
             ctx.moveTo(n1.x, n1.y);
             ctx.lineTo(n2.x, n2.y);
-            ctx.strokeStyle = isHover ? `rgba(56, 189, 248, ${alpha})` : `rgba(59, 130, 246, ${alpha})`;
-            ctx.lineWidth = isHover ? 1.8 : 0.9;
+            ctx.strokeStyle = `rgba(255, 255, 255, ${alpha.toFixed(3)})`;
+            ctx.lineWidth = isHover ? 1.35 : 0.8;
             ctx.stroke();
             ctx.restore();
           }
         }
       }
 
-      // 8. Render Skill Bubbles
+      // 8. Render Obsidian Skill Bubbles
       for (let i = 0; i < nodes.length; i++) {
         const n = nodes[i];
-        const currentRadius = n.isHovered ? n.radius * 1.18 : n.radius;
+        const currentRadius = n.isHovered ? n.radius * 1.14 : n.radius;
 
         ctx.save();
         ctx.beginPath();
@@ -549,18 +533,18 @@ export default function SkillBubblesArena({ skills = [] }) {
         );
 
         if (n.isHovered || n.energy > 0.2) {
-          bgGrad.addColorStop(0, 'rgba(30, 58, 95, 0.98)');
-          bgGrad.addColorStop(1, 'rgba(12, 22, 42, 0.98)');
-          ctx.strokeStyle = '#38bdf8';
-          ctx.lineWidth = 2.4;
-          ctx.shadowColor = 'rgba(56, 189, 248, 0.75)';
-          ctx.shadowBlur = 22;
+          bgGrad.addColorStop(0, '#222228');
+          bgGrad.addColorStop(1, '#0d0d10');
+          ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
+          ctx.lineWidth = 1.8;
+          ctx.shadowColor = 'rgba(255, 255, 255, 0.22)';
+          ctx.shadowBlur = 18;
         } else {
-          bgGrad.addColorStop(0, 'rgba(24, 32, 50, 0.92)');
-          bgGrad.addColorStop(1, 'rgba(12, 18, 30, 0.95)');
-          ctx.strokeStyle = 'rgba(56, 189, 248, 0.35)';
-          ctx.lineWidth = 1.5;
-          ctx.shadowColor = 'rgba(0, 0, 0, 0.45)';
+          bgGrad.addColorStop(0, '#16161b');
+          bgGrad.addColorStop(1, '#09090b');
+          ctx.strokeStyle = 'rgba(255, 255, 255, 0.18)';
+          ctx.lineWidth = 1.15;
+          ctx.shadowColor = 'rgba(0, 0, 0, 0.65)';
           ctx.shadowBlur = 10;
         }
 
@@ -572,9 +556,9 @@ export default function SkillBubblesArena({ skills = [] }) {
         if (n.energy > 0.05) {
           ctx.save();
           ctx.beginPath();
-          ctx.arc(n.x, n.y, currentRadius + (1 - n.energy) * 20, 0, Math.PI * 2);
-          ctx.strokeStyle = `rgba(56, 189, 248, ${n.energy * 0.8})`;
-          ctx.lineWidth = 1.8;
+          ctx.arc(n.x, n.y, currentRadius + (1 - n.energy) * 18, 0, Math.PI * 2);
+          ctx.strokeStyle = `rgba(255, 255, 255, ${n.energy * 0.45})`;
+          ctx.lineWidth = 1.25;
           ctx.stroke();
           ctx.restore();
         }
@@ -582,33 +566,23 @@ export default function SkillBubblesArena({ skills = [] }) {
         ctx.save();
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.font = `600 ${currentRadius < 48 ? 14 : 16}px "Inter", system-ui, sans-serif`;
-        ctx.fillStyle = (n.isHovered || n.energy > 0.2) ? '#ffffff' : '#e2e8f0';
+        ctx.font = `600 ${currentRadius < 48 ? 13.5 : 15}px "Inter", system-ui, sans-serif`;
+        ctx.fillStyle = n.isHovered || n.energy > 0.2 ? '#ffffff' : '#e4e4e7';
         ctx.fillText(n.name, n.x, n.y);
         ctx.restore();
       }
 
-      // 9. Interactive Reaction HUD Header
-      let hudText = "// DON'T TOUCH MY SKILLS ⚡";
-      let hudColor = 'rgba(56, 189, 248, 0.7)';
-
-      if (clickReactionTimer > 0) {
-        hudText = "// OUCH! DON'T TOUCH! 💥";
-        hudColor = '#ef4444';
-      } else if (mouse.active && isHoveringAny) {
-        hudText = "// HEY! DON'T DO THAT 🚨";
-        hudColor = '#f59e0b';
+      // Publish live bubble coordinates so ScrollCharacter can stand on & jump between bubbles
+      if (typeof window !== 'undefined') {
+        window.__skillArenaState = {
+          nodes: nodes.map((n) => ({
+            id: n.id,
+            x: n.x,
+            y: n.y,
+            radius: n.radius
+          }))
+        };
       }
-
-      ctx.save();
-      ctx.textAlign = 'right';
-      ctx.textBaseline = 'top';
-      ctx.font = '600 11px "JetBrains Mono", monospace';
-      ctx.fillStyle = hudColor;
-      ctx.shadowColor = hudColor;
-      ctx.shadowBlur = 10;
-      ctx.fillText(hudText, width - 20, 20);
-      ctx.restore();
 
       animationFrameId = requestAnimationFrame(draw);
     };
@@ -616,6 +590,9 @@ export default function SkillBubblesArena({ skills = [] }) {
     draw();
 
     return () => {
+      if (typeof window !== 'undefined') {
+        window.__skillArenaState = null;
+      }
       resizeObserver.disconnect();
       if (canvas) {
         canvas.removeEventListener('mousemove', handleMouseMove);
@@ -630,7 +607,7 @@ export default function SkillBubblesArena({ skills = [] }) {
   }, [skills]);
 
   return (
-    <div ref={containerRef} className="skills-arena-container" style={{ cursor: 'crosshair' }}>
+    <div ref={containerRef} className="skills-arena-container">
       <canvas ref={canvasRef} className="skills-arena-canvas" />
     </div>
   );

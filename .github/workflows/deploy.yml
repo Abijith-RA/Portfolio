@@ -35,9 +35,6 @@ jobs:
 
       - name: Build project
         run: npm run build
-        env:
-          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
-          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
 
       # 1. Deploy to gh-pages branch (for "Deploy from a branch" settings)
       - name: Deploy to gh-pages branch

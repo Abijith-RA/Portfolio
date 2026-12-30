@@ -1,8 +1,6 @@
-import { useState, useEffect, useCallback } from 'react';
-import { useSupabaseData } from './hooks/useSupabaseData';
-import { useMagneticGlobal } from './hooks/useMagnetic';
+import { useState, useEffect, useCallback, lazy, Suspense } from 'react';
+import { usePortfolioData } from './hooks/usePortfolioData';
 
-import CustomCursor from './components/CustomCursor';
 import Navbar from './components/Navbar';
 import Hero from './components/Hero';
 import ProjectsGrid from './components/ProjectsGrid';
@@ -11,15 +9,13 @@ import SkillsSection from './components/SkillsSection';
 import SkillsPage from './components/SkillsPage';
 import ExperienceTimeline from './components/ExperienceTimeline';
 import EducationSection from './components/EducationSection';
-import ContactSection from './components/ContactSection';
 import Footer from './components/Footer';
 
 import './App.css';
 
-export default function App() {
-  // Activate site-wide GPU-accelerated magnetic cursor pull effect
-  useMagneticGlobal();
+const ScrollCharacter = lazy(() => import('./components/ScrollCharacter'));
 
+export default function App() {
   // Route view state ('home' | 'skills' | 'projects') synced with hash location
   const [currentView, setCurrentView] = useState(() => {
     if (typeof window !== 'undefined') {
@@ -75,53 +71,25 @@ export default function App() {
     }
   }, []);
 
-  // Fetch database data using the isolated useSupabaseData hook
+  // Load portfolio data directly from editable content/*.md files
   const {
     profile,
     projects,
     skills,
     experience,
-    education,
-    loading,
-    submitContactMessage
-  } = useSupabaseData();
-
-  // Ensure instant initial page render (max 250ms loader threshold for first-time visitors)
-  const [showContent, setShowContent] = useState(!loading);
-
-  useEffect(() => {
-    if (!loading) {
-      setShowContent(true);
-    } else {
-      const timer = setTimeout(() => {
-        setShowContent(true);
-      }, 250);
-      return () => clearTimeout(timer);
-    }
-  }, [loading]);
-
-  if (loading && !showContent) {
-    return (
-      <div className="portfolio-app" style={{ justifyContent: 'center', alignItems: 'center', minHeight: '100vh' }}>
-        <div style={{ color: '#38bdf8', fontSize: '1.2rem', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-          <span className="pulse-dot" style={{ width: '12px', height: '12px' }}></span>
-          Loading...
-        </div>
-      </div>
-    );
-  }
+    education
+  } = usePortfolioData();
 
   return (
     <div className="portfolio-app">
-      {/* Custom AI Computer Vision Crosshair / Reticle Cursor */}
-      <CustomCursor />
+      {/* Scroll-Choreographed 3D Companion */}
+      <Suspense fallback={null}>
+        <ScrollCharacter currentView={currentView} />
+      </Suspense>
 
       {/* Top Navigation Header with View Routing */}
       <Navbar
         profile={profile}
-        projects={projects}
-        skills={skills}
-        experience={experience}
         onNavigate={handleNavigate}
         currentView={currentView}
       />
@@ -138,28 +106,30 @@ export default function App() {
           onNavigateHome={() => handleNavigate('home', '#hero')}
         />
       ) : (
-        <div className="main-content">
-          {/* 1. Hero Section */}
-          <Hero
-            profile={profile}
-            onNavigateProjects={() => handleNavigate('projects')}
-          />
+        <>
+          {/* 1. Full-Bleed Hero Section */}
+          <Hero profile={profile} />
 
-          {/* 2. Skills & Proficiencies Overview */}
-          <SkillsSection
-            skills={skills}
-            onNavigateSkills={() => handleNavigate('skills')}
-          />
+          <div className="main-content">
+            {/* 2. Learning Journey Roadmap */}
+            <EducationSection education={education} />
 
-          {/* 4. Career Experience Timeline */}
-          <ExperienceTimeline experience={experience} />
+            {/* 3. Featured Projects Grid */}
+            <ProjectsGrid
+              projects={projects}
+              onNavigateProjects={() => handleNavigate('projects')}
+            />
 
-          {/* 5. Education & Academic Background */}
-          <EducationSection education={education} />
+            {/* 4. Skills & Proficiencies Overview */}
+            <SkillsSection
+              skills={skills}
+              onNavigateSkills={() => handleNavigate('skills')}
+            />
 
-          {/* 6. Interactive Contact Form */}
-          <ContactSection profile={profile} submitContactMessage={submitContactMessage} />
-        </div>
+            {/* 5. Career Experience Timeline */}
+            <ExperienceTimeline experience={experience} />
+          </div>
+        </>
       )}
 
       {/* Page Footer */}

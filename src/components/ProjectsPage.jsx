@@ -3,12 +3,12 @@
  * Dedicated Projects Page Component (src/components/ProjectsPage.jsx)
  * ==============================================================================
  * Purpose: Interactive, 3D-enhanced standalone page displaying all projects 
- *          fetched dynamically from Supabase. Supports filtering by Project Type 
- *          (e.g., College Project, Personal Project), Category, and Search query.
+ *          loaded from content/projects.md. Supports filtering by Project Type 
+ *          (e.g., College Project, Personal Project).
  * ==============================================================================
  */
 
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useRef } from 'react';
 import {
   FolderGit2,
   ExternalLink,
@@ -17,14 +17,10 @@ import {
   GraduationCap,
   UserCheck,
   Building2,
-  Code,
   Box,
-  Layers,
-  CheckCircle2,
-  Zap
+  Layers
 } from 'lucide-react';
 import { GithubIcon } from './Icons';
-import { use3DTiltCard } from '../hooks/use3DTiltCard';
 
 // Helper to pick appropriate project type badge icon
 function getProjectTypeBadge(typeStr = '') {
@@ -63,18 +59,42 @@ function getProjectTypeBadge(typeStr = '') {
 }
 
 function Project3DCard({ project }) {
-  const { isHovered, tiltProps } = use3DTiltCard(8, 12);
+  const cardRef = useRef(null);
+  const [spotlight, setSpotlight] = useState({ x: 0, y: 0, active: false });
 
   const fallbackImage = 'https://images.unsplash.com/photo-1555066931-4365d14bab8c?auto=format&fit=crop&w=800&q=80';
 
+  const handleMouseMove = (e) => {
+    if (!cardRef.current) return;
+    if (typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(pointer: coarse)').matches) return;
+    const rect = cardRef.current.getBoundingClientRect();
+    setSpotlight({
+      x: e.clientX - rect.left,
+      y: e.clientY - rect.top,
+      active: true
+    });
+  };
+
+  const handleMouseLeave = () => {
+    setSpotlight((prev) => ({ ...prev, active: false }));
+  };
+
   return (
     <div
-      ref={tiltProps.ref}
-      onMouseMove={tiltProps.onMouseMove}
-      onMouseLeave={tiltProps.onMouseLeave}
-      style={tiltProps.style}
-      className={`project-page-card-3d ${isHovered ? 'hovered' : ''}`}
+      ref={cardRef}
+      onMouseMove={handleMouseMove}
+      onMouseLeave={handleMouseLeave}
+      className={`project-page-card-3d ${spotlight.active ? 'hovered' : ''}`}
     >
+      <div
+        className="card-spotlight-overlay"
+        style={{
+          background: spotlight.active
+            ? `radial-gradient(360px circle at ${spotlight.x}px ${spotlight.y}px, rgba(255, 255, 255, 0.065), transparent 70%)`
+            : 'none',
+          opacity: spotlight.active ? 1 : 0
+        }}
+      />
       {/* Top Banner Image with Glass Overlay */}
       <div className="card-image-wrapper">
         <img

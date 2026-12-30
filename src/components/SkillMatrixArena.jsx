@@ -15,7 +15,7 @@ export default function SkillMatrixArena({ skills = [] }) {
 
     const mouse = { x: -1000, y: -1000, active: false };
 
-    // Default fallback skills matching user domain if Supabase list is loading/empty
+    // Default fallback skills if list is empty
     const displaySkills = (skills && skills.length > 0)
       ? skills
       : [

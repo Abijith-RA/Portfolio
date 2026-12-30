@@ -1,7 +1,7 @@
 /* ==============================================================================
  * Global Design Tokens & Base Stylesheet (src/index.css)
  * ==============================================================================
- * Dark Theme: Near-black background (#090d16) with single Electric Blue (#3b82f6) accent
+ * Obsidian Black Theme: Pure matte black (#050505) with platinum/zinc accents
  * ==============================================================================
  */
 
@@ -14,28 +14,30 @@
 }
 
 :root {
-  /* Color Scheme Tokens */
-  --bg-dark: #090d16;
-  --bg-card: rgba(15, 22, 36, 0.75);
-  --bg-card-hover: rgba(22, 32, 52, 0.85);
+  /* Obsidian Monochrome Palette */
+  --bg-dark: #050505;
+  --bg-elevated: #0a0a0c;
+  --bg-card: #0d0d10;
+  --bg-card-hover: #141418;
 
-  /* Single Electric Blue Accent */
-  --accent: #3b82f6;
-  --accent-hover: #2563eb;
-  --accent-light: #60a5fa;
-  --accent-glow: 0 0 25px rgba(59, 130, 246, 0.35);
-  --glow-card-hover: 0 20px 40px rgba(59, 130, 246, 0.22), 0 0 15px rgba(59, 130, 246, 0.15);
+  /* Disciplined Platinum / Silver Accent */
+  --accent: #f4f4f5;
+  --accent-hover: #ffffff;
+  --accent-light: #e4e4e7;
+  --accent-glow: 0 8px 24px rgba(0, 0, 0, 0.65);
+  --glow-card-hover: 0 20px 44px rgba(0, 0, 0, 0.8), 0 0 0 1px rgba(255, 255, 255, 0.16);
 
   --border-subtle: rgba(255, 255, 255, 0.08);
-  --border-accent: rgba(59, 130, 246, 0.4);
+  --border-accent: rgba(255, 255, 255, 0.22);
 
-  /* High Contrast Typography (WCAG AA Compliant >= 4.5:1) */
-  --text-main: #f8fafc;
-  --text-muted: #cbd5e1;
-  --text-dim: #94a3b8;
+  /* High Contrast Typography */
+  --text-main: #fafafa;
+  --text-muted: #a1a1aa;
+  --text-dim: #71717a;
 
   --font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
-  --font-heading: 'Outfit', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-heading: 'Outfit', 'Inter', system-ui, -apple-system, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
 
   color-scheme: dark;
 }
@@ -43,6 +45,7 @@
 html {
   font-size: 100%;
   scroll-behavior: smooth;
+  background-color: var(--bg-dark);
 }
 
 body {
@@ -52,13 +55,11 @@ body {
   overflow-x: hidden;
   font-family: var(--font-family);
   background-color: var(--bg-dark);
-  background-image: 
-    radial-gradient(at 0% 0%, rgba(59, 130, 246, 0.09) 0px, transparent 50%),
-    radial-gradient(at 100% 100%, rgba(37, 99, 235, 0.07) 0px, transparent 50%);
-  background-attachment: fixed;
+  background-image: radial-gradient(ellipse 80% 50% at 50% -10%, rgba(255, 255, 255, 0.045), transparent 70%);
   color: var(--text-main);
   line-height: 1.6;
   -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 
   padding-top: env(safe-area-inset-top, 0);
   padding-right: env(safe-area-inset-right, 0);
@@ -66,14 +67,7 @@ body {
   padding-left: env(safe-area-inset-left, 0);
 }
 
-/* Outer Wrapper Container */
-#root {
-  width: 100%;
-  min-height: 100vh;
-  display: flex;
-  flex-direction: column;
-}
-
+#root,
 .portfolio-app {
   width: 100%;
   min-height: 100vh;
@@ -81,19 +75,18 @@ body {
   flex-direction: column;
 }
 
-/* Fluid Typography */
 h1, h2, h3, h4, h5, h6 {
   font-family: var(--font-heading);
   color: var(--text-main);
   font-weight: 700;
-  line-height: 1.2;
-  letter-spacing: -0.02em;
+  line-height: 1.18;
+  letter-spacing: -0.025em;
 }
 
 a {
   text-decoration: none;
   color: inherit;
-  transition: transform 0.25s ease-out, opacity 0.25s ease-out, color 0.25s ease-out, border-color 0.25s ease-out, box-shadow 0.25s ease-out;
+  transition: transform 0.2s ease, opacity 0.2s ease, color 0.2s ease, border-color 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease;
 }
 
 button {
@@ -101,7 +94,7 @@ button {
   cursor: pointer;
   border: none;
   background: none;
-  transition: transform 0.25s ease-out, opacity 0.25s ease-out, color 0.25s ease-out, border-color 0.25s ease-out, box-shadow 0.25s ease-out;
+  transition: transform 0.2s ease, opacity 0.2s ease, color 0.2s ease, border-color 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease;
 }
 
 :focus-visible {
@@ -115,7 +108,11 @@ img, svg, video {
   display: block;
 }
 
-/* Accessibility: Respect prefers-reduced-motion setting */
+::selection {
+  background: rgba(255, 255, 255, 0.18);
+  color: #ffffff;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

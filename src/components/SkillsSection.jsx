@@ -1,11 +1,10 @@
-import { useMemo } from 'react';
 import SectionWrapper from './SectionWrapper';
-import { ArrowRight, Code2, Cpu, Terminal, Layers } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
 import { useInteractiveText } from '../hooks/useInteractiveText';
 import SkillBubblesArena from './SkillBubblesArena';
 
-export default function SkillsSection({ skills }) {
-  const { styleProps: headingStyleProps } = useInteractiveText(12, 6);
+export default function SkillsSection({ skills = [], onNavigateSkills }) {
+  const { styleProps: headingStyleProps } = useInteractiveText();
 
   return (
     <SectionWrapper id="skills">
@@ -20,6 +19,19 @@ export default function SkillsSection({ skills }) {
 
       {/* 2D Interactive Physics Floating Skill Bubbles Arena */}
       <SkillBubblesArena skills={skills} />
+
+      {onNavigateSkills && (
+        <div className="section-cta-row">
+          <button
+            type="button"
+            className="btn-secondary-glass"
+            onClick={onNavigateSkills}
+          >
+            <span>Explore Full Skill Stack</span>
+            <ArrowRight size={17} />
+          </button>
+        </div>
+      )}
     </SectionWrapper>
   );
 }
