@@ -10,8 +10,6 @@
 import { useState, useEffect } from 'react';
 import { GraduationCap, Calendar, CheckCircle2, ChevronDown, ChevronUp, Sparkles, Building2 } from 'lucide-react';
 import SectionWrapper from './SectionWrapper';
-import { useInteractiveText } from '../hooks/useInteractiveText';
-import { use3DTiltCard } from '../hooks/use3DTiltCard';
 import { useScrollReveal } from '../hooks/useScrollReveal';
 
 function parseSkillEntry(skillText = '') {
@@ -34,33 +32,16 @@ function RoadmapMilestoneCard({
   onToggleExpand
 }) {
   const [showAllSkills, setShowAllSkills] = useState(false);
-  const { isHovered, tiltProps } = use3DTiltCard(3, 4);
   const reveal = useScrollReveal({
     direction: index % 2 === 0 ? 'left' : 'right',
     delay: (index % 4) * 80,
     duration: 500
   });
 
-  const combinedRef = (node) => {
-    tiltProps.ref.current = node;
-    reveal.ref.current = node;
-  };
-
-  const combinedStyle = {
-    ...tiltProps.style,
-    opacity: reveal.style.opacity,
-    transform: reveal.isVisible ? tiltProps.style.transform : reveal.style.transform,
-    transition: reveal.isVisible ? tiltProps.style.transition : reveal.style.transition,
-    willChange: reveal.style.willChange
-  };
-
   const sideClass = index % 2 === 0 ? 'roadmap-item-left' : 'roadmap-item-right';
 
   return (
-    <div
-      className={`roadmap-item ${sideClass} ${isActive ? 'is-active' : ''}`}
-      onMouseEnter={onSelect}
-    >
+    <div className={`roadmap-item ${sideClass} ${isActive ? 'is-active' : ''}`}>
       {/* Center Milestone Node */}
       <button
         type="button"
@@ -76,12 +57,10 @@ function RoadmapMilestoneCard({
 
       {/* Milestone Content Card */}
       <article
-        ref={combinedRef}
-        onMouseMove={tiltProps.onMouseMove}
-        onMouseLeave={tiltProps.onMouseLeave}
+        ref={reveal.ref}
         onClick={onSelect}
-        style={combinedStyle}
-        className={`roadmap-card ${isHovered ? 'hovered' : ''} ${isActive ? 'is-active' : ''}`}
+        style={reveal.style}
+        className={`roadmap-card ${isActive ? 'is-active' : ''}`}
       >
         <div className="roadmap-card-top">
           <div className="roadmap-badges-left">
@@ -197,7 +176,6 @@ function RoadmapMilestoneCard({
 }
 
 export default function EducationSection({ education }) {
-  const { styleProps: headingStyleProps } = useInteractiveText();
   const [activeIndex, setActiveIndex] = useState(0);
   const [collapsedMap, setCollapsedMap] = useState({});
 
@@ -225,9 +203,7 @@ export default function EducationSection({ education }) {
   return (
     <SectionWrapper id="education">
       <div className="section-header">
-        <h2 className="section-title" {...headingStyleProps}>
-          Knowledge Path
-        </h2>
+        <h2 className="section-title">Knowledge Path</h2>
       </div>
 
       {/* Connected Alternating Roadmap Track */}

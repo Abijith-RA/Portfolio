@@ -494,8 +494,8 @@ export default function ScrollCharacter({ currentView = 'home' }) {
 
             if (currentZone === 'skills' && !activeJump.active) {
               bubbleHop.timer += dt;
-              const standDuration = 1.6;
-              const jumpDuration = 0.68;
+              const standDuration = 2.1;
+              const jumpDuration = 0.92;
 
               if (bubbleHop.phase === 'stand') {
                 if (bubbleHop.timer >= standDuration) {
@@ -635,7 +635,7 @@ export default function ScrollCharacter({ currentView = 'home' }) {
 
             if (currentZone === 'education' && targetIdx !== eduState.currentIdx) {
               eduState.currentIdx = targetIdx;
-              startTimedJump('education', 0.54, 76, false);
+              startTimedJump('education', 0.78, 76, false);
             } else if (currentZone !== 'education') {
               eduState.currentIdx = targetIdx;
             }
@@ -660,7 +660,7 @@ export default function ScrollCharacter({ currentView = 'home' }) {
       if (desiredZone !== currentZone) {
         currentZone = desiredZone;
         const bigSpin = desiredZone !== 'navbar';
-        startTimedJump(desiredZone, 0.58, desiredZone === 'navbar' ? 68 : 96, bigSpin);
+        startTimedJump(desiredZone, 0.84, desiredZone === 'navbar' ? 68 : 96, bigSpin);
       }
 
       return dest;
@@ -678,13 +678,13 @@ export default function ScrollCharacter({ currentView = 'home' }) {
       prevScrollY = scrollY;
 
       if (Math.abs(scrollDelta) > 0.35) {
-        scrollGraceTimer = 0.22;
+        scrollGraceTimer = 0.28;
         runDir = scrollDelta > 0 ? 1 : -1;
-        scrollImpulse = Math.max(scrollImpulse, clamp(Math.abs(scrollDelta) * 0.055, 0.25, 1));
+        scrollImpulse = Math.max(scrollImpulse, clamp(Math.abs(scrollDelta) * 0.022, 0.08, 0.9));
       } else {
         scrollGraceTimer = Math.max(0, scrollGraceTimer - dt);
         if (scrollGraceTimer <= 0) {
-          scrollImpulse = damp(scrollImpulse, 0, 8, dt);
+          scrollImpulse = damp(scrollImpulse, 0, 4.5, dt);
         }
       }
 
@@ -716,24 +716,24 @@ export default function ScrollCharacter({ currentView = 'home' }) {
           }
         }
       } else {
-        const posLambda = dest.lockTight ? 22 : 12;
+        const posLambda = dest.lockTight ? 14 : 6.2;
         cur.px = damp(cur.px, dest.px, posLambda, dt);
-        cur.py = damp(cur.py, dest.py, dest.lockTight ? 26 : 14, dt);
-        cur.heightPx = damp(cur.heightPx, dest.heightPx, 10, dt);
-        cur.yaw = damp(cur.yaw, dest.yaw, 9, dt);
-        cur.pitchX = damp(cur.pitchX, dest.pitchX || 0, 12, dt);
-        cur.jumpBlend = damp(cur.jumpBlend, dest.jumpBlend || 0, 12, dt);
-        cur.shadowOpacity = damp(cur.shadowOpacity, dest.shadowOpacity, 10, dt);
+        cur.py = damp(cur.py, dest.py, dest.lockTight ? 18 : 8, dt);
+        cur.heightPx = damp(cur.heightPx, dest.heightPx, 6.5, dt);
+        cur.yaw = damp(cur.yaw, dest.yaw, 6, dt);
+        cur.pitchX = damp(cur.pitchX, dest.pitchX || 0, 8, dt);
+        cur.jumpBlend = damp(cur.jumpBlend, dest.jumpBlend || 0, 8, dt);
+        cur.shadowOpacity = damp(cur.shadowOpacity, dest.shadowOpacity, 7, dt);
       }
 
-      // Compute smooth locomotion intensity from actual screen movement + wheel impulse (prevents wheel-tick jitter & foot sliding)
+      // Compute calm, scroll-proportional locomotion intensity (slow stroll on gentle scroll)
       const horizVel = Math.abs(cur.px - prevX) / dt;
       const moveSignal = currentZone === 'navbar' && !activeJump.active
-        ? clamp(Math.max(scrollImpulse, horizVel / 220), 0, 1)
+        ? clamp(Math.max(scrollImpulse, horizVel / 340), 0, 1)
         : 0;
-      walkSpeedSmooth = damp(walkSpeedSmooth, moveSignal, moveSignal > walkSpeedSmooth ? 14 : 6.5, dt);
+      walkSpeedSmooth = damp(walkSpeedSmooth, moveSignal, moveSignal > walkSpeedSmooth ? 7.5 : 4.0, dt);
       if (walkSpeedSmooth > 0.015) {
-        walkPhase += Math.abs(cur.px - prevX) * 0.13 + walkSpeedSmooth * dt * 8.2;
+        walkPhase += Math.abs(cur.px - prevX) * 0.068 + walkSpeedSmooth * dt * 4.8;
       }
 
       // Damped harmonic spring for landing squash-and-stretch

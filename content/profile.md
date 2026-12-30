@@ -9,7 +9,7 @@
 -->
 
 Name: ABIJITH R A
-Title: Machine Learning Enthusiast
+Title: AI/ML Engineer
 Location: KERALA, INDIA
 Email: Abijithra2004@gmail.com
 Phone:
@@ -21,4 +21,4 @@ Twitter:
 Availability: Active for Opportunities
 
 ## Bio
-Aspiring AI/ML professional passionate about developing intelligent, data-driven solutions. Skilled in machine learning, deep learning, and Python, with a strong focus on building practical models.
+Learning by building. I work with Python, machine learning and deep learning, putting each skill to work in projects that turn data into intelligent solutions for real problems.

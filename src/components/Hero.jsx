@@ -2,7 +2,8 @@
  * ==============================================================================
  * Hero Section Component (src/components/Hero.jsx)
  * ==============================================================================
- * Purpose: Pure monumental obsidian editorial split layout driven by content/profile.md.
+ * Purpose: Elevated monochrome studio portrait with progressive blur fade and
+ *          translucent frosted-obsidian editorial glass panel.
  * ==============================================================================
  */
 
@@ -28,23 +29,32 @@ export default function Hero({ profile }) {
 
   return (
     <section id="hero" className="hero-container">
+      {/* Lifted monochrome portrait background with progressive edge blur */}
+      <div className="hero-portrait-layer" aria-hidden="true">
+        <img
+          src="/images/hero-portrait.jpg?v=12"
+          alt=""
+          className="hero-portrait-img"
+          loading="eager"
+          decoding="async"
+        />
+        <div className="hero-portrait-blur-veil" />
+        <div className="hero-portrait-scrim" />
+      </div>
+
       {/* Subtle monochrome atmospheric network & architectural grid */}
       <div className="hero-grid-overlay" aria-hidden="true" />
       <div className="hero-ambient-glow" aria-hidden="true" />
-      <NeuralBackground density="low" opacity={0.18} />
+      <NeuralBackground density="low" opacity={0.22} />
 
+      {/* Editorial Frame Directly Over Blurred Dark Gradient */}
       <div className="hero-editorial-frame">
-        {/* Top Band: Monumental Display Typography */}
         <div className="hero-identity-band">
           {activeProfile.name && <h1 className="hero-name">{activeProfile.name}</h1>}
           {activeProfile.title && <h2 className="hero-title">{activeProfile.title}</h2>}
         </div>
 
-        {/* Full-Width Architectural Hairline */}
-        <div className="hero-hairline" aria-hidden="true" />
-
-        {/* Bottom Band: Asymmetric Bio & Navigation Split */}
-        <div className="hero-lower-split">
+        <div className="hero-lower-column">
           {activeProfile.bio && <p className="hero-bio">{activeProfile.bio}</p>}
 
           <div className="hero-section-jumps">
@@ -54,7 +64,7 @@ export default function Hero({ profile }) {
               onClick={() => scrollToSection('education')}
             >
               <span>Knowledge Path</span>
-              <ArrowUpRight size={14} />
+              <ArrowUpRight size={13} />
             </button>
             <button
               type="button"
@@ -62,15 +72,15 @@ export default function Hero({ profile }) {
               onClick={() => scrollToSection('projects')}
             >
               <span>Projects</span>
-              <ArrowUpRight size={14} />
+              <ArrowUpRight size={13} />
             </button>
             <button
               type="button"
               className="hero-jump-link"
               onClick={() => scrollToSection('skills')}
             >
-              <span>Skill Arena</span>
-              <ArrowUpRight size={14} />
+              <span>Skills</span>
+              <ArrowUpRight size={13} />
             </button>
           </div>
         </div>

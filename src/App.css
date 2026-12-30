@@ -189,6 +189,7 @@
 /* ── Hero Section ─────────────────────────────────────────────────────────── */
 .hero-container {
   position: relative;
+  isolation: isolate;
   width: 100%;
   min-height: calc(100vh - 76px);
   display: flex;
@@ -200,15 +201,63 @@
   background: transparent;
 }
 
+.hero-portrait-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  overflow: hidden;
+}
+
+.hero-portrait-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 67% 12%;
+  opacity: 0.72;
+  filter: contrast(0.95) brightness(0.88);
+  user-select: none;
+}
+
+/* Gentle blur only along the lower edge fade so the face stays crisp and sharp */
+.hero-portrait-blur-veil {
+  position: absolute;
+  inset: 0;
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  mask-image: linear-gradient(
+    180deg,
+    transparent 0%,
+    transparent 62%,
+    rgba(0, 0, 0, 0.5) 84%,
+    #000 100%
+  );
+  -webkit-mask-image: linear-gradient(
+    180deg,
+    transparent 0%,
+    transparent 62%,
+    rgba(0, 0, 0, 0.5) 84%,
+    #000 100%
+  );
+}
+
+.hero-portrait-scrim {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 56% 68% at 67% 34%, transparent 32%, rgba(5, 5, 5, 0.52) 100%),
+    linear-gradient(180deg, rgba(5, 5, 5, 0.24) 0%, transparent 18%, rgba(5, 5, 5, 0.38) 74%, #050505 100%);
+}
+
 .hero-grid-overlay {
   position: absolute;
   inset: 0;
   background-image:
-    linear-gradient(to right, rgba(255, 255, 255, 0.02) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(255, 255, 255, 0.02) 1px, transparent 1px);
+    linear-gradient(to right, rgba(255, 255, 255, 0.036) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.036) 1px, transparent 1px);
   background-size: 64px 64px;
-  mask-image: radial-gradient(ellipse 76% 68% at 45% 48%, #000 15%, transparent 100%);
-  -webkit-mask-image: radial-gradient(ellipse 76% 68% at 45% 48%, #000 15%, transparent 100%);
+  mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0.45) 0%, #000 18%, #000 78%, transparent 100%);
+  -webkit-mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0.45) 0%, #000 18%, #000 78%, transparent 100%);
   pointer-events: none;
   z-index: 0;
 }
@@ -216,7 +265,7 @@
 .hero-ambient-glow {
   position: absolute;
   inset: 0;
-  background: radial-gradient(ellipse 56% 48% at 24% 42%, rgba(255, 255, 255, 0.038) 0%, transparent 72%);
+  background: radial-gradient(ellipse 56% 48% at 67% 32%, rgba(255, 255, 255, 0.035) 0%, transparent 72%);
   pointer-events: none;
   z-index: 0;
 }
@@ -228,7 +277,7 @@
   max-width: 1200px;
   display: flex;
   flex-direction: column;
-  gap: 2.5rem;
+  gap: 1.85rem;
 }
 
 .hero-identity-band {
@@ -241,7 +290,8 @@
 .hero-name {
   font-size: clamp(3.3rem, 7.6vw + 0.45rem, 6.5rem);
   font-weight: 800;
-  letter-spacing: -0.05em;
+  letter-spacing: -0.03em;
+  word-spacing: 0.2em;
   line-height: 0.94;
   margin-bottom: 0;
   background: linear-gradient(180deg, #ffffff 12%, #9ca3af 100%);
@@ -255,26 +305,16 @@
   color: #e4e4e7;
   font-weight: 400;
   letter-spacing: -0.02em;
-  margin-top: 1.15rem;
+  margin-top: 0.9rem;
   margin-bottom: 0;
 }
 
-.hero-hairline {
-  width: 100%;
-  height: 1px;
-  background: linear-gradient(
-    90deg,
-    rgba(255, 255, 255, 0.24) 0%,
-    rgba(255, 255, 255, 0.09) 55%,
-    rgba(255, 255, 255, 0.02) 100%
-  );
-}
-
-.hero-lower-split {
-  display: grid;
-  grid-template-columns: minmax(0, 1.25fr) auto;
-  gap: 2.5rem;
-  align-items: end;
+.hero-lower-column {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1.55rem;
+  max-width: 38rem;
 }
 
 .hero-bio {
@@ -289,29 +329,29 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: flex-end;
-  gap: 0.65rem;
+  justify-content: flex-start;
+  gap: 1.5rem;
 }
 
 .hero-jump-link {
   display: inline-flex;
   align-items: center;
-  gap: 0.4rem;
-  padding: 0.54rem 1rem;
-  border-radius: 9999px;
-  background: rgba(255, 255, 255, 0.03);
-  border: 1px solid rgba(255, 255, 255, 0.11);
-  color: #d4d4d8;
+  gap: 0.35rem;
+  padding: 0.22rem 0;
+  border-radius: 0;
+  background: transparent;
+  border: none;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.18);
+  color: #a1a1aa;
   font-family: var(--font-mono);
-  font-size: 0.76rem;
-  letter-spacing: 0.02em;
+  font-size: 0.78rem;
+  letter-spacing: 0.03em;
   cursor: pointer;
-  transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, transform 0.2s ease;
+  transition: border-color 0.2s ease, color 0.2s ease, transform 0.2s ease;
 }
 
 .hero-jump-link:hover {
-  background: rgba(255, 255, 255, 0.09);
-  border-color: rgba(255, 255, 255, 0.3);
+  border-bottom-color: #ffffff;
   color: #ffffff;
   transform: translateY(-1px);
 }
@@ -1488,12 +1528,10 @@
   border: 1px solid var(--border-subtle);
   border-radius: 1rem;
   padding: 1.6rem;
-  cursor: pointer;
-  transition: border-color 0.25s ease, background-color 0.25s ease, box-shadow 0.25s ease;
+  cursor: default;
+  transition: border-color 0.25s ease, background-color 0.25s ease;
 }
 
-.roadmap-card:hover,
-.roadmap-card.hovered,
 .roadmap-card.is-active {
   background: var(--bg-card-hover);
   border-color: rgba(255, 255, 255, 0.26);
@@ -1733,18 +1771,6 @@
 }
 
 /* ── Responsive Breakpoints ───────────────────────────────────────────────── */
-@media (max-width: 960px) {
-  .hero-lower-split {
-    grid-template-columns: 1fr;
-    gap: 1.75rem;
-    align-items: start;
-  }
-
-  .hero-section-jumps {
-    justify-content: flex-start;
-  }
-}
-
 @media (max-width: 767px) {
   .main-content {
     gap: 4rem;
@@ -1754,6 +1780,11 @@
   .hero-container {
     min-height: auto;
     padding: 4rem 1.25rem 4.25rem;
+  }
+
+  .hero-portrait-img {
+    object-position: 66% 10%;
+    opacity: 0.44;
   }
 
   .hero-editorial-frame {
