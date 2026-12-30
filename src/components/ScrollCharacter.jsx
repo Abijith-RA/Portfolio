@@ -10,16 +10,194 @@ function clamp(val, min, max) {
   return Math.max(min, Math.min(max, val));
 }
 
-function easeInOut(t) {
-  return t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+function damp(a, b, lambda, dt) {
+  return lerp(a, b, 1 - Math.exp(-lambda * dt));
+}
+
+function easeInOutSine(t) {
+  return -(Math.cos(Math.PI * t) - 1) / 2;
+}
+
+function smoothstep(edge0, edge1, x) {
+  const t = clamp((x - edge0) / (edge1 - edge0), 0, 1);
+  return t * t * (3 - 2 * t);
 }
 
 /**
- * True 3D rigged GLB character companion powered by Three.js + AnimationMixer:
- * - Restyled in titanium silver / brushed graphite / matte obsidian to fit the site theme.
- * - Walks along the moving navbar scroll line with real 3D skeletal Walking/Idle clips.
- * - Executes fast timed parabolic jumps (never stalling mid-air) onto Knowledge Path
- *   card containers and into the Skill Bubbles Arena where he stands on & hops between bubbles.
+ * Converts a normalized (height=1.0, feet at y=0, facing +Z) A-pose character Mesh
+ * into an articulated Three.js SkinnedMesh with hips, spine, head, upper/lower arms, and thighs/knees.
+ */
+function rigAPoseMeshToSkinned(srcMesh) {
+  const geo = srcMesh.geometry.clone();
+  const posAttr = geo.attributes.position;
+  const count = posAttr.count;
+
+  const skinIndices = new Uint16Array(count * 4);
+  const skinWeights = new Float32Array(count * 4);
+
+  // Normalized coordinates (feet y=0, knee y=0.16, hips y=0.32, shoulders y=0.58, elbow |x|=0.21, head y=0.66)
+  for (let i = 0; i < count; i++) {
+    const x = posAttr.getX(i);
+    const y = posAttr.getY(i);
+
+    let b0 = 0;
+    let b1 = 1;
+    let w0 = 1;
+    let w1 = 0;
+
+    const absX = Math.abs(x);
+    const torsoHalfW = y > 0.48 ? 0.112 : 0.128;
+
+    if (y >= 0.64) {
+      // Head & neck blend (spine=1 -> head=2)
+      const t = smoothstep(0.64, 0.70, y);
+      b0 = 1;
+      b1 = 2;
+      w0 = 1 - t;
+      w1 = t;
+    } else if (y >= 0.24 && absX > torsoHalfW) {
+      // Arms: spine=1 -> arm=3/4 -> forearm=7/8 across shoulder & elbow (|x|≈0.21)
+      const upperArmBone = x < 0 ? 3 : 4;
+      const forearmBone = x < 0 ? 7 : 8;
+      if (absX < 0.185) {
+        const t = smoothstep(torsoHalfW, torsoHalfW + 0.045, absX);
+        b0 = 1;
+        b1 = upperArmBone;
+        w0 = 1 - t;
+        w1 = t;
+      } else {
+        const t = smoothstep(0.185, 0.235, absX);
+        b0 = upperArmBone;
+        b1 = forearmBone;
+        w0 = 1 - t;
+        w1 = t;
+      }
+    } else if (y <= 0.34 && absX <= 0.145) {
+      // Legs: hips=0 -> thigh=5/6 -> knee/shin=9/10 across hip & knee (y≈0.16)
+      const thighBone = x < 0 ? 5 : 6;
+      const kneeBone = x < 0 ? 9 : 10;
+      if (y > 0.195) {
+        const t = smoothstep(0.34, 0.26, y);
+        b0 = 0;
+        b1 = thighBone;
+        w0 = 1 - t;
+        w1 = t;
+      } else {
+        const t = smoothstep(0.195, 0.125, y);
+        b0 = thighBone;
+        b1 = kneeBone;
+        w0 = 1 - t;
+        w1 = t;
+      }
+    } else {
+      // Torso (hips=0 -> spine=1)
+      const t = smoothstep(0.32, 0.48, y);
+      b0 = 0;
+      b1 = 1;
+      w0 = 1 - t;
+      w1 = t;
+    }
+
+    const base = i * 4;
+    skinIndices[base] = b0;
+    skinIndices[base + 1] = b1;
+    skinWeights[base] = w0;
+    skinWeights[base + 1] = w1;
+  }
+
+  geo.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(skinIndices, 4));
+  geo.setAttribute('skinWeight', new THREE.Float32BufferAttribute(skinWeights, 4));
+
+  // Build hierarchical bone rig matching normalized coordinates
+  const hips = new THREE.Bone();
+  hips.position.set(0, 0.32, 0);
+
+  const spine = new THREE.Bone();
+  spine.position.set(0, 0.16, 0); // world y = 0.48
+  hips.add(spine);
+
+  const head = new THREE.Bone();
+  head.position.set(0, 0.18, 0); // world y = 0.66
+  spine.add(head);
+
+  const leftArm = new THREE.Bone();
+  leftArm.position.set(-0.115, 0.10, 0); // world (-0.115, 0.58, 0)
+  spine.add(leftArm);
+
+  const rightArm = new THREE.Bone();
+  rightArm.position.set(0.115, 0.10, 0); // world (+0.115, 0.58, 0)
+  spine.add(rightArm);
+
+  const leftForearm = new THREE.Bone();
+  leftForearm.position.set(-0.095, -0.13, 0); // world (-0.21, 0.45, 0)
+  leftArm.add(leftForearm);
+
+  const rightForearm = new THREE.Bone();
+  rightForearm.position.set(0.095, -0.13, 0); // world (+0.21, 0.45, 0)
+  rightArm.add(rightForearm);
+
+  const leftLeg = new THREE.Bone();
+  leftLeg.position.set(-0.055, 0, 0); // world (-0.055, 0.32, 0)
+  hips.add(leftLeg);
+
+  const rightLeg = new THREE.Bone();
+  rightLeg.position.set(0.055, 0, 0); // world (+0.055, 0.32, 0)
+  hips.add(rightLeg);
+
+  const leftKnee = new THREE.Bone();
+  leftKnee.position.set(0, -0.16, 0); // world (-0.055, 0.16, 0)
+  leftLeg.add(leftKnee);
+
+  const rightKnee = new THREE.Bone();
+  rightKnee.position.set(0, -0.16, 0); // world (+0.055, 0.16, 0)
+  rightLeg.add(rightKnee);
+
+  const bones = [
+    hips,
+    spine,
+    head,
+    leftArm,
+    rightArm,
+    leftLeg,
+    rightLeg,
+    leftForearm,
+    rightForearm,
+    leftKnee,
+    rightKnee
+  ];
+  const skeleton = new THREE.Skeleton(bones);
+
+  const mat = srcMesh.material ? srcMesh.material.clone() : new THREE.MeshStandardMaterial({ color: 0xffffff });
+  if (mat.roughness !== undefined) mat.roughness = Math.min(0.85, Math.max(0.35, mat.roughness));
+  if (mat.metalness !== undefined) mat.metalness = Math.min(0.25, mat.metalness);
+
+  const skinnedMesh = new THREE.SkinnedMesh(geo, mat);
+  skinnedMesh.add(hips);
+  skinnedMesh.bind(skeleton);
+
+  return {
+    skinnedMesh,
+    bones: {
+      hips,
+      spine,
+      head,
+      leftArm,
+      rightArm,
+      leftForearm,
+      rightForearm,
+      leftLeg,
+      rightLeg,
+      leftKnee,
+      rightKnee
+    }
+  };
+}
+
+/**
+ * Scroll-choreographed 3D companion using the user's custom TRELLIS GLB character:
+ * - Preserves full original PBR textures & likeness (curly hair, beard, glasses, hoodie, sneakers).
+ * - Walks along the navbar scroll line with articulated 3D legs & arms.
+ * - Executes timed 3D jumps onto Knowledge Path card containers and between Skill Arena bubbles.
  */
 export default function ScrollCharacter({ currentView = 'home' }) {
   const canvasRef = useRef(null);
@@ -60,7 +238,7 @@ export default function ScrollCharacter({ currentView = 'home' }) {
     renderer.setSize(window.innerWidth, window.innerHeight, false);
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.18;
+    renderer.toneMappingExposure = 1.25;
 
     const scene = new THREE.Scene();
     const fov = 34;
@@ -68,24 +246,22 @@ export default function ScrollCharacter({ currentView = 'home' }) {
     const camera = new THREE.PerspectiveCamera(fov, window.innerWidth / window.innerHeight, 0.1, 100);
     camera.position.set(0, 0, camZ);
 
-    // 3-Point Studio Obsidian Lighting so titanium & matte obsidian surfaces read crisply
-    const hemiLight = new THREE.HemisphereLight(0xf4f4f5, 0x27272a, 1.35);
+    // Balanced studio lighting + silver backlight rim so matte black hoodie pops against #050505
+    const hemiLight = new THREE.HemisphereLight(0xffffff, 0x3f3f46, 1.5);
     scene.add(hemiLight);
 
-    const keyLight = new THREE.DirectionalLight(0xffffff, 2.1);
-    keyLight.position.set(6, 9, 12);
+    const keyLight = new THREE.DirectionalLight(0xffffff, 1.9);
+    keyLight.position.set(5, 8, 12);
     scene.add(keyLight);
 
-    const rimLight = new THREE.DirectionalLight(0xe4e4e7, 2.4);
-    rimLight.position.set(-8, 6, -7);
+    const rimLight = new THREE.DirectionalLight(0xf4f4f5, 2.1);
+    rimLight.position.set(-7, 6, -6);
     scene.add(rimLight);
 
-    // Root container positioned at character's feet in world coordinates
     const charRoot = new THREE.Group();
     scene.add(charRoot);
 
-    // Subtle ground shadow disc beneath character feet
-    const shadowGeo = new THREE.CircleGeometry(0.42, 24);
+    const shadowGeo = new THREE.CircleGeometry(0.38, 24);
     const shadowMat = new THREE.MeshBasicMaterial({
       color: 0xffffff,
       transparent: true,
@@ -97,81 +273,53 @@ export default function ScrollCharacter({ currentView = 'home' }) {
     shadowDisc.position.y = 0.01;
     charRoot.add(shadowDisc);
 
-    // Normalized model wrapper (scaled so model height == 1.0 unit with feet at y = 0)
     const modelPivot = new THREE.Group();
     charRoot.add(modelPivot);
 
-    let mixer = null;
-    const actions = {};
-    let activeAction = null;
-    let activeClipName = '';
+    let rigBones = null;
     let isDisposed = false;
-
-    const playClip = (name, duration = 0.22, timeScale = 1.0) => {
-      const next = actions[name];
-      if (!next) return;
-      if (activeClipName === name) {
-        next.timeScale = timeScale;
-        return;
-      }
-
-      next.reset();
-      next.setEffectiveTimeScale(timeScale);
-      next.setEffectiveWeight(1);
-      next.setLoop(THREE.LoopRepeat, Infinity);
-
-      if (activeAction) {
-        activeAction.crossFadeTo(next, duration, true);
-      }
-      next.play();
-      activeAction = next;
-      activeClipName = name;
-    };
 
     const loader = new GLTFLoader();
     loader.load(
-      '/models/companion.glb',
+      '/models/companion.glb?v=2',
       (gltf) => {
         if (isDisposed) return;
 
-        const model = gltf.scene;
+        const rawModel = gltf.scene;
+        rawModel.updateMatrixWorld(true);
 
-        // Restyle humanoid Mixamo Xbot into sleek Titanium Silver + Matte Obsidian
-        model.traverse((obj) => {
-          if (obj.isMesh && obj.material) {
-            const mat = obj.material.clone();
-            const matName = (mat.name || '').toLowerCase();
-            if (matName.includes('joint')) {
-              mat.color.setHex(0x1f1f25);
-              mat.metalness = 0.48;
-              mat.roughness = 0.4;
-            } else {
-              mat.color.setHex(0xe4e4e7);
-              mat.metalness = 0.36;
-              mat.roughness = 0.32;
-            }
-            obj.material = mat;
-          }
-        });
-
-        // Normalize model so height == 1.0 world unit and feet sit at y == 0
-        const box = new THREE.Box3().setFromObject(model);
+        const box = new THREE.Box3().setFromObject(rawModel);
         const size = new THREE.Vector3();
         const center = new THREE.Vector3();
         box.getSize(size);
         box.getCenter(center);
 
         const normScale = size.y > 0 ? 1.0 / size.y : 1.0;
-        model.scale.setScalar(normScale);
-        model.position.set(-center.x * normScale, -box.min.y * normScale, -center.z * normScale);
-        modelPivot.add(model);
 
-        mixer = new THREE.AnimationMixer(model);
-        (gltf.animations || []).forEach((clip) => {
-          actions[clip.name.toLowerCase()] = mixer.clipAction(clip);
+        let targetMesh = null;
+        rawModel.traverse((obj) => {
+          if (obj.isMesh && !targetMesh) {
+            targetMesh = obj;
+          }
         });
 
-        playClip('idle', 0.01, 1.0);
+        if (targetMesh) {
+          // Bake normalization into cloned geometry so feet sit at y=0 and total height=1.0
+          const bakedMesh = targetMesh.clone();
+          bakedMesh.geometry = targetMesh.geometry.clone();
+          bakedMesh.geometry.applyMatrix4(targetMesh.matrixWorld);
+          bakedMesh.geometry.translate(-center.x, -box.min.y, -center.z);
+          bakedMesh.geometry.scale(normScale, normScale, normScale);
+          bakedMesh.geometry.computeVertexNormals();
+
+          const { skinnedMesh, bones } = rigAPoseMeshToSkinned(bakedMesh);
+          rigBones = bones;
+          modelPivot.add(skinnedMesh);
+        } else {
+          rawModel.scale.setScalar(normScale);
+          rawModel.position.set(-center.x * normScale, -box.min.y * normScale, -center.z * normScale);
+          modelPivot.add(rawModel);
+        }
       },
       undefined,
       (err) => {
@@ -188,24 +336,35 @@ export default function ScrollCharacter({ currentView = 'home' }) {
     };
     window.addEventListener('resize', handleResize);
 
-    // Choreography state
     const initVh = Math.max(1, window.innerHeight);
     const initDocH = Math.max(1, document.documentElement.scrollHeight - initVh);
     const initFrac = clamp(window.scrollY / initDocH, 0, 1);
 
     let rafId = null;
+    let time = 0;
     let prevScrollY = window.scrollY;
+    let walkPhase = 0;
     let walkSpeedSmooth = 0;
+    let scrollImpulse = 0;
+    let scrollGraceTimer = 0;
+    let runDir = 1;
+    let squashY = 1;
+    let squashVel = 0;
 
-    // Unified timed jump transition (ensures jumps NEVER hang mid-air)
+    const triggerSquash = (compression = 0.84) => {
+      squashY = Math.min(squashY, compression);
+      squashVel = 1.6;
+    };
+
     const activeJump = {
       active: false,
       timer: 0,
       duration: 0.52,
       arcHeight: 86,
-      fromX: 24,
+      fromX: 28,
       fromY: 62,
       fromHeightPx: 54,
+      fromYaw: 0.25,
       toZone: 'navbar',
       spin: false
     };
@@ -218,7 +377,7 @@ export default function ScrollCharacter({ currentView = 'home' }) {
 
     const bubbleHop = {
       initialized: false,
-      phase: 'stand', // 'stand' | 'jump'
+      phase: 'stand',
       timer: 0,
       fromId: null,
       toId: null,
@@ -226,11 +385,12 @@ export default function ScrollCharacter({ currentView = 'home' }) {
     };
 
     const cur = {
-      px: clamp(initFrac * window.innerWidth, 24, window.innerWidth - 28),
+      px: clamp(initFrac * window.innerWidth, 28, window.innerWidth - 28),
       py: 62,
       heightPx: 54,
-      yaw: 0.35,
+      yaw: 0.24,
       pitchX: 0,
+      jumpBlend: 0,
       shadowOpacity: 0.16
     };
 
@@ -259,11 +419,14 @@ export default function ScrollCharacter({ currentView = 'home' }) {
       activeJump.fromX = cur.px;
       activeJump.fromY = cur.py;
       activeJump.fromHeightPx = cur.heightPx;
+      activeJump.fromYaw = cur.yaw;
       activeJump.toZone = toZone;
       activeJump.spin = spin;
+      squashY = 1.08;
+      squashVel = -0.4;
     };
 
-    const computeDestination = (dt, scrollDelta) => {
+    const computeDestination = (dt) => {
       const vw = window.innerWidth;
       const vh = window.innerHeight;
       const scrollY = window.scrollY;
@@ -272,7 +435,7 @@ export default function ScrollCharacter({ currentView = 'home' }) {
 
       const navEl = document.querySelector('.navbar-header');
       const navRect = navEl ? navEl.getBoundingClientRect() : { bottom: 64, height: 64 };
-      const navHeightPx = clamp((navRect.height || 64) - 12, 42, 54);
+      const navHeightPx = clamp((navRect.height || 64) - 10, 44, 56);
       const navTrackX = clamp(scrollFrac * vw, 28, vw - 28);
       const navFootY = navRect.bottom - 2;
       const safeMinY = navRect.bottom + 112;
@@ -282,24 +445,30 @@ export default function ScrollCharacter({ currentView = 'home' }) {
       const skillsEl = document.getElementById('skills');
       const arenaEl = document.querySelector('#skills .skills-arena-container');
 
+      const distToTrack = navTrackX - cur.px;
+      const isMovingOnNav = walkSpeedSmooth > 0.08 || Math.abs(distToTrack) > 5;
+      const navYaw = isMovingOnNav
+        ? (Math.abs(distToTrack) > 5 ? (distToTrack >= 0 ? 1.08 : -1.08) : runDir * 1.08)
+        : 0.24;
+
       let desiredZone = 'navbar';
       let dest = {
         px: navTrackX,
         py: navFootY,
         heightPx: navHeightPx,
-        yaw: walkSpeedSmooth > 0.08 ? (scrollDelta >= -0.2 ? 1.25 : -1.25) : 0.3,
+        yaw: navYaw,
         pitchX: 0,
-        clip: walkSpeedSmooth > 0.35 ? 'run' : walkSpeedSmooth > 0.08 ? 'walk' : 'idle',
-        clipSpeed: walkSpeedSmooth > 0.08 ? clamp(1.0 + walkSpeedSmooth * 0.9, 1.0, 1.8) : 1.0,
+        jumpBlend: 0,
         shadowOpacity: 0.16,
         lockTight: false
       };
 
-      // Check Skill Bubbles Arena (#skills)
+      // 1. Check Skill Bubbles Arena (#skills) — Jump only once container reaches close below navbar
       let inSkills = false;
       if (skillsEl && arenaEl) {
         const arenaRect = arenaEl.getBoundingClientRect();
-        if (arenaRect.top <= vh * 0.72 && arenaRect.bottom >= vh * 0.24) {
+        const skillsTriggerTop = currentZone === 'skills' ? vh * 0.68 : vh * 0.38;
+        if (arenaRect.top <= skillsTriggerTop && arenaRect.bottom >= vh * 0.24) {
           const arenaNodes = window.__skillArenaState?.nodes || [];
           if (arenaNodes.length > 0) {
             inSkills = true;
@@ -325,8 +494,8 @@ export default function ScrollCharacter({ currentView = 'home' }) {
 
             if (currentZone === 'skills' && !activeJump.active) {
               bubbleHop.timer += dt;
-              const standDuration = 1.5;
-              const jumpDuration = 0.65;
+              const standDuration = 1.6;
+              const jumpDuration = 0.68;
 
               if (bubbleHop.phase === 'stand') {
                 if (bubbleHop.timer >= standDuration) {
@@ -336,6 +505,7 @@ export default function ScrollCharacter({ currentView = 'home' }) {
                     bubbleHop.toId = next.id;
                     bubbleHop.phase = 'jump';
                     bubbleHop.timer = 0;
+                    squashY = 1.07;
                   } else {
                     bubbleHop.timer = 0;
                   }
@@ -355,10 +525,9 @@ export default function ScrollCharacter({ currentView = 'home' }) {
                   px: standX,
                   py: standY,
                   heightPx: 98,
-                  yaw: 0.25,
+                  yaw: 0.2,
                   pitchX: 0,
-                  clip: 'idle',
-                  clipSpeed: 1.0,
+                  jumpBlend: 0,
                   shadowOpacity: 0.18,
                   lockTight: true
                 };
@@ -367,14 +536,17 @@ export default function ScrollCharacter({ currentView = 'home' }) {
                 const fromX = clamp(arenaRect.left + fromBubble.x, 40, vw - 40);
                 const fromY = clamp(arenaRect.top + fromBubble.y - fromBubble.radius + 3, safeMinY, safeMaxY);
                 const rawT = clamp(bubbleHop.timer / jumpDuration, 0, 1);
-                const jT = easeInOut(rawT);
-                const arc = Math.sin(rawT * Math.PI) * 76;
+                const jT = easeInOutSine(rawT);
+                const hopDist = Math.hypot(standX - fromX, standY - fromY);
+                const parabola = 4 * rawT * (1 - rawT);
+                const arc = parabola * clamp(62 + hopDist * 0.1, 66, 102);
                 const dir = standX >= fromX ? 1 : -1;
 
                 if (rawT >= 1) {
                   bubbleHop.phase = 'stand';
                   bubbleHop.timer = 0;
                   bubbleHop.justLandedId = targetBubble.id;
+                  triggerSquash(0.84);
                 }
 
                 window.__characterArenaLanding = {
@@ -388,11 +560,10 @@ export default function ScrollCharacter({ currentView = 'home' }) {
                   px: clamp(lerp(fromX, standX, jT), 36, vw - 36),
                   py: clamp(lerp(fromY, standY, jT) - arc, safeMinY, safeMaxY),
                   heightPx: 98,
-                  yaw: dir * 0.85,
-                  pitchX: Math.sin(rawT * Math.PI) * 0.28,
-                  clip: 'run',
-                  clipSpeed: 1.6,
-                  shadowOpacity: lerp(0.18, 0.05, Math.sin(rawT * Math.PI)),
+                  yaw: dir * 0.72,
+                  pitchX: lerp(0.18, -0.14, rawT) * parabola,
+                  jumpBlend: Math.pow(parabola, 0.75),
+                  shadowOpacity: lerp(0.18, 0.05, parabola),
                   lockTight: true
                 };
               }
@@ -407,10 +578,9 @@ export default function ScrollCharacter({ currentView = 'home' }) {
                 px: standX,
                 py: standY,
                 heightPx: 98,
-                yaw: standX >= cur.px ? 0.65 : -0.65,
+                yaw: standX >= cur.px ? 0.55 : -0.55,
                 pitchX: 0,
-                clip: 'idle',
-                clipSpeed: 1.0,
+                jumpBlend: 0,
                 shadowOpacity: 0.18,
                 lockTight: false
               };
@@ -426,29 +596,38 @@ export default function ScrollCharacter({ currentView = 'home' }) {
         }
       }
 
-      // Check Knowledge Path (#education) — Stand strictly on visible card top borders & jump between containers
+      // 2. Check Knowledge Path (#education) — Stand near the graduation node on each card, jump only when reached
       if (!inSkills && eduEl) {
         const cardEls = Array.from(eduEl.querySelectorAll('.roadmap-card'));
+        const headingEl = eduEl.querySelector('.section-title');
+        const headingRect = headingEl ? headingEl.getBoundingClientRect() : null;
+
         if (cardEls.length > 0) {
           const cards = cardEls.map((el, idx) => {
             const r = el.getBoundingClientRect();
-            const standX =
+            let standX =
               vw >= 900
                 ? idx % 2 === 0
-                  ? r.right - Math.min(82, r.width * 0.22)
-                  : r.left + Math.min(82, r.width * 0.22)
+                  ? r.right - Math.min(72, r.width * 0.2)
+                  : r.left + Math.min(72, r.width * 0.2)
                 : r.right - Math.min(64, r.width * 0.2);
 
+            // Prevent overlapping the centered "Knowledge Path" heading on narrow screens
+            if (idx === 0 && headingRect && headingRect.bottom > r.top - 96) {
+              standX = Math.min(standX, headingRect.left - 34);
+            }
+
             return {
-              x: clamp(standX, 40, vw - 40),
+              x: clamp(standX, 44, vw - 44),
               y: r.top + 2,
               top: r.top,
               bottom: r.bottom
             };
           });
 
-          // Pick the first card whose top border is visibly below the navbar (no floating in empty air)
-          const visibleTopIdx = cards.findIndex((c) => c.top >= safeMinY && c.top <= vh * 0.8);
+          // From navbar, wait until the first card reaches close beneath the navbar (~36% vh, matching screenshot)
+          const eduMaxTop = currentZone === 'education' ? vh * 0.65 : vh * 0.36;
+          const visibleTopIdx = cards.findIndex((c) => c.top >= safeMinY && c.top <= eduMaxTop);
 
           if (visibleTopIdx !== -1) {
             desiredZone = 'education';
@@ -456,7 +635,7 @@ export default function ScrollCharacter({ currentView = 'home' }) {
 
             if (currentZone === 'education' && targetIdx !== eduState.currentIdx) {
               eduState.currentIdx = targetIdx;
-              startTimedJump('education', 0.48, 72, false);
+              startTimedJump('education', 0.54, 76, false);
             } else if (currentZone !== 'education') {
               eduState.currentIdx = targetIdx;
             }
@@ -468,10 +647,9 @@ export default function ScrollCharacter({ currentView = 'home' }) {
               px: activeCard.x,
               py: activeCard.y,
               heightPx: 102,
-              yaw: eduState.currentIdx % 2 === 0 ? 0.35 : -0.35,
+              yaw: eduState.currentIdx % 2 === 0 ? 0.28 : -0.28,
               pitchX: 0,
-              clip: 'idle',
-              clipSpeed: 1.0,
+              jumpBlend: 0,
               shadowOpacity: 0.18,
               lockTight: true
             };
@@ -479,11 +657,10 @@ export default function ScrollCharacter({ currentView = 'home' }) {
         }
       }
 
-      // Trigger timed transition leap when switching zones (navbar <-> education <-> skills)
       if (desiredZone !== currentZone) {
         currentZone = desiredZone;
         const bigSpin = desiredZone !== 'navbar';
-        startTimedJump(desiredZone, 0.54, desiredZone === 'navbar' ? 68 : 96, bigSpin);
+        startTimedJump(desiredZone, 0.58, desiredZone === 'navbar' ? 68 : 96, bigSpin);
       }
 
       return dest;
@@ -494,56 +671,121 @@ export default function ScrollCharacter({ currentView = 'home' }) {
     const tick = (now) => {
       const dt = clamp((now - lastTimestamp) / 1000, 0.001, 0.05);
       lastTimestamp = now;
+      time += dt;
 
       const scrollY = window.scrollY;
       const scrollDelta = scrollY - prevScrollY;
       prevScrollY = scrollY;
 
-      const rawSpeed = clamp(Math.abs(scrollDelta) * 0.055, 0, 1);
-      walkSpeedSmooth = lerp(walkSpeedSmooth, rawSpeed, 0.16);
+      if (Math.abs(scrollDelta) > 0.35) {
+        scrollGraceTimer = 0.22;
+        runDir = scrollDelta > 0 ? 1 : -1;
+        scrollImpulse = Math.max(scrollImpulse, clamp(Math.abs(scrollDelta) * 0.055, 0.25, 1));
+      } else {
+        scrollGraceTimer = Math.max(0, scrollGraceTimer - dt);
+        if (scrollGraceTimer <= 0) {
+          scrollImpulse = damp(scrollImpulse, 0, 8, dt);
+        }
+      }
 
-      const dest = computeDestination(dt, scrollDelta);
+      const prevX = cur.px;
+      const dest = computeDestination(dt);
 
       if (activeJump.active) {
         activeJump.timer += dt;
         const rawT = clamp(activeJump.timer / activeJump.duration, 0, 1);
-        const jT = easeInOut(rawT);
-        const arc = Math.sin(rawT * Math.PI) * activeJump.arcHeight;
+        const jT = easeInOutSine(rawT);
+        const parabola = 4 * rawT * (1 - rawT);
+        const arc = parabola * activeJump.arcHeight;
         const nextH = lerp(activeJump.fromHeightPx, dest.heightPx, jT);
         const minJumpY = currentZone === 'navbar' ? nextH + 6 : Math.max(nextH + 8, dest.py - activeJump.arcHeight);
 
         cur.px = clamp(lerp(activeJump.fromX, dest.px, jT), 28, window.innerWidth - 28);
         cur.py = clamp(lerp(activeJump.fromY, dest.py, jT) - arc, nextH + 6, Math.max(minJumpY, window.innerHeight - 16));
         cur.heightPx = nextH;
-        cur.yaw = dest.yaw + (activeJump.spin ? jT * Math.PI * 2 : 0);
-        cur.pitchX = Math.sin(rawT * Math.PI) * 0.28;
-        cur.shadowOpacity = lerp(0.16, 0.04, Math.sin(rawT * Math.PI));
-
-        playClip('run', 0.1, 1.65);
+        cur.yaw = lerp(activeJump.fromYaw, dest.yaw, jT) + (activeJump.spin ? jT * Math.PI * 2 : 0);
+        cur.pitchX = lerp(0.18, -0.14, rawT) * parabola;
+        cur.jumpBlend = Math.pow(parabola, 0.72);
+        cur.shadowOpacity = lerp(0.16, 0.04, parabola);
 
         if (rawT >= 1) {
           activeJump.active = false;
+          triggerSquash(0.84);
           if (currentZone === 'skills' && window.__characterArenaLanding) {
             window.__characterArenaLanding.justLandedId = bubbleHop.toId;
           }
         }
       } else {
-        const smooth = dest.lockTight ? 0.36 : 0.2;
-        cur.px = lerp(cur.px, dest.px, smooth);
-        cur.py = lerp(cur.py, dest.py, smooth);
-        cur.heightPx = lerp(cur.heightPx, dest.heightPx, 0.18);
-        cur.yaw = lerp(cur.yaw, dest.yaw, 0.14);
-        cur.pitchX = lerp(cur.pitchX, dest.pitchX || 0, 0.18);
-        cur.shadowOpacity = lerp(cur.shadowOpacity, dest.shadowOpacity, 0.16);
-
-        playClip(dest.clip, 0.18, dest.clipSpeed);
+        const posLambda = dest.lockTight ? 22 : 12;
+        cur.px = damp(cur.px, dest.px, posLambda, dt);
+        cur.py = damp(cur.py, dest.py, dest.lockTight ? 26 : 14, dt);
+        cur.heightPx = damp(cur.heightPx, dest.heightPx, 10, dt);
+        cur.yaw = damp(cur.yaw, dest.yaw, 9, dt);
+        cur.pitchX = damp(cur.pitchX, dest.pitchX || 0, 12, dt);
+        cur.jumpBlend = damp(cur.jumpBlend, dest.jumpBlend || 0, 12, dt);
+        cur.shadowOpacity = damp(cur.shadowOpacity, dest.shadowOpacity, 10, dt);
       }
 
-      if (mixer) {
-        mixer.update(dt);
+      // Compute smooth locomotion intensity from actual screen movement + wheel impulse (prevents wheel-tick jitter & foot sliding)
+      const horizVel = Math.abs(cur.px - prevX) / dt;
+      const moveSignal = currentZone === 'navbar' && !activeJump.active
+        ? clamp(Math.max(scrollImpulse, horizVel / 220), 0, 1)
+        : 0;
+      walkSpeedSmooth = damp(walkSpeedSmooth, moveSignal, moveSignal > walkSpeedSmooth ? 14 : 6.5, dt);
+      if (walkSpeedSmooth > 0.015) {
+        walkPhase += Math.abs(cur.px - prevX) * 0.13 + walkSpeedSmooth * dt * 8.2;
       }
 
-      // Map screen pixel coords (cur.px, cur.py) and desired pixel height into Three.js world space
+      // Damped harmonic spring for landing squash-and-stretch
+      const springForce = (1 - squashY) * 140 - squashVel * 16;
+      squashVel += springForce * dt;
+      squashY = clamp(squashY + squashVel * dt, 0.78, 1.15);
+
+      // Apply fluid running & jumping skeletal animation on the rigged SkinnedMesh bones
+      if (rigBones) {
+        const isNavbarRun = currentZone === 'navbar' && !activeJump.active;
+        const runAmt = isNavbarRun ? walkSpeedSmooth : 0;
+        const strideSin = Math.sin(walkPhase);
+        const strideCos = Math.cos(walkPhase);
+        const stride = strideSin * runAmt;
+        const jb = cur.jumpBlend;
+
+        const runBounce = (1 - Math.abs(strideCos)) * runAmt * 0.036;
+        const idleBreath = Math.sin(time * 2.1) * 0.007 * (1 - runAmt) * (1 - jb);
+
+        rigBones.hips.position.y = 0.32 + runBounce + idleBreath;
+        rigBones.spine.rotation.y = stride * 0.16;
+        rigBones.spine.rotation.z = -stride * 0.04;
+        rigBones.spine.rotation.x = lerp(runAmt * 0.14 + Math.sin(time * 2.1) * 0.02, -0.1 + cur.pitchX * 0.5, jb);
+
+        rigBones.head.rotation.y = Math.sin(time * 1.1) * 0.07 * (1 - runAmt * 0.6) * (1 - jb);
+        rigBones.head.rotation.x = lerp(-runAmt * 0.10 + Math.sin(time * 2.1) * 0.025, 0.08, jb);
+
+        // Upper arms hang comfortably at idle, pump dynamically while running, raise naturally on jump
+        rigBones.leftArm.rotation.z = lerp(0.32, -0.82, jb);
+        rigBones.rightArm.rotation.z = lerp(-0.32, 0.82, jb);
+        rigBones.leftArm.rotation.x = lerp(-stride * 0.72, -0.45, jb);
+        rigBones.rightArm.rotation.x = lerp(stride * 0.72, -0.45, jb);
+
+        // Elbows bend forward naturally during running stride
+        const leftElbowFlex = lerp(0.18 + Math.max(0, strideSin) * 0.72 * runAmt, 0.55, jb);
+        const rightElbowFlex = lerp(0.18 + Math.max(0, -strideSin) * 0.72 * runAmt, 0.55, jb);
+        rigBones.leftForearm.rotation.x = -leftElbowFlex;
+        rigBones.rightForearm.rotation.x = -rightElbowFlex;
+        rigBones.leftForearm.rotation.y = leftElbowFlex * 0.38;
+        rigBones.rightForearm.rotation.y = -rightElbowFlex * 0.38;
+
+        // Thighs drive smooth running gait + tuck forward mid-jump
+        rigBones.leftLeg.rotation.x = lerp(stride * 0.82, -0.58, jb);
+        rigBones.rightLeg.rotation.x = lerp(-stride * 0.82, -0.22, jb);
+
+        // Knees flex smoothly on lift/back-swing and tuck during jump arc (+rotation.x bends shin backward)
+        const leftKneeFlex = lerp(Math.max(0, -strideCos) * 0.85 * runAmt, 0.85, jb);
+        const rightKneeFlex = lerp(Math.max(0, strideCos) * 0.85 * runAmt, 0.65, jb);
+        rigBones.leftKnee.rotation.x = leftKneeFlex;
+        rigBones.rightKnee.rotation.x = rightKneeFlex;
+      }
+
       const vw = window.innerWidth;
       const vh = window.innerHeight;
       const visibleHeight = 2 * Math.tan((fov * Math.PI) / 360) * camZ;
@@ -553,8 +795,10 @@ export default function ScrollCharacter({ currentView = 'home' }) {
       const worldX = ((cur.px / Math.max(1, vw)) - 0.5) * visibleWidth;
       const worldY = (0.5 - (cur.py / Math.max(1, vh))) * visibleHeight;
 
+      const baseScale = cur.heightPx * worldPerPx;
+      const xzScale = baseScale / Math.sqrt(squashY);
       charRoot.position.set(worldX, worldY, 0);
-      charRoot.scale.setScalar(cur.heightPx * worldPerPx);
+      charRoot.scale.set(xzScale, baseScale * squashY, xzScale);
       modelPivot.rotation.y = cur.yaw;
       modelPivot.rotation.x = cur.pitchX;
       shadowMat.opacity = cur.shadowOpacity;

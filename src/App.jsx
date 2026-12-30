@@ -107,7 +107,7 @@ export default function App() {
         />
       ) : (
         <>
-          {/* 1. Full-Bleed Hero Section */}
+          {/* 1. Full-Bleed Editorial Hero Section */}
           <Hero profile={profile} />
 
           <div className="main-content">

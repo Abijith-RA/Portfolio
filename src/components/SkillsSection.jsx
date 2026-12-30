@@ -12,9 +12,6 @@ export default function SkillsSection({ skills = [], onNavigateSkills }) {
         <h2 className="section-title" {...headingStyleProps}>
           Skills
         </h2>
-        <p className="section-description">
-          Core programming languages, data science frameworks, and development toolkits.
-        </p>
       </div>
 
       {/* 2D Interactive Physics Floating Skill Bubbles Arena */}
