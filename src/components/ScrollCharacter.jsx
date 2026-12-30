@@ -628,16 +628,18 @@ export default function ScrollCharacter({ currentView = 'home' }) {
             };
           });
 
-          // From navbar, wait until the first card reaches close beneath the navbar (~36% vh, matching screenshot)
-          const eduMaxTop = currentZone === 'education' ? vh * 0.65 : vh * 0.36;
-          const visibleTopIdx = cards.findIndex((c) => c.top >= safeMinY && c.top <= eduMaxTop);
+          // From navbar, catch the first card as soon as its top reaches <= 40% vh (and still has body below navbar)
+          // so fast wheel flicks never skip over the first container straight to card 2.
+          const eduMaxTop = currentZone === 'education' ? vh * 0.65 : vh * 0.40;
+          const visibleTopIdx = cards.findIndex((c) => c.bottom >= safeMinY + 56 && c.top <= eduMaxTop);
 
           if (visibleTopIdx !== -1) {
             desiredZone = 'education';
             const targetIdx = visibleTopIdx;
 
-            if (currentZone === 'education' && targetIdx !== eduState.currentIdx) {
-              eduState.currentIdx = targetIdx;
+            if (currentZone === 'education' && !activeJump.active && targetIdx !== eduState.currentIdx) {
+              // Step sequentially 1 container at a time so fast scrolling never jumps over intermediate cards
+              eduState.currentIdx += Math.sign(targetIdx - eduState.currentIdx);
               startTimedJump('education', 0.78, 76, false);
             } else if (currentZone !== 'education') {
               eduState.currentIdx = targetIdx;
@@ -648,7 +650,7 @@ export default function ScrollCharacter({ currentView = 'home' }) {
 
             dest = {
               px: activeCard.x,
-              py: activeCard.y,
+              py: clamp(activeCard.y, safeMinY, safeMaxY),
               heightPx: 102,
               yaw: eduState.currentIdx % 2 === 0 ? 0.28 : -0.28,
               pitchX: 0,
