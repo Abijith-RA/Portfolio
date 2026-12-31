@@ -978,8 +978,7 @@
   transform: translateY(-2px);
 }
 
-/* ── Standalone Skills & Projects Pages ───────────────────────────────────── */
-.skills-page-wrapper,
+/* ── Standalone Projects Page ────────────────────────────────────────────── */
 .projects-page-wrapper {
   width: 100%;
   min-height: 100vh;
@@ -992,7 +991,6 @@
   to { opacity: 1; transform: translateY(0); }
 }
 
-.skills-page-header,
 .projects-page-header {
   max-width: 76rem;
   margin: 0 auto;
@@ -1001,7 +999,6 @@
   margin-bottom: 2.75rem;
 }
 
-.skills-header-container,
 .projects-header-container {
   display: flex;
   flex-direction: column;
@@ -1029,12 +1026,10 @@
   color: #ffffff;
 }
 
-.projects-header-title-block,
-.skills-header-title-block {
+.projects-header-title-block {
   text-align: left;
 }
 
-.skills-page-title,
 .projects-page-title {
   font-size: clamp(2rem, 4vw, 3rem);
   font-weight: 800;
@@ -1042,58 +1037,11 @@
   letter-spacing: -0.03em;
 }
 
-.skills-controls-bar,
 .projects-controls-bar {
   display: flex;
   flex-direction: column;
   gap: 1rem;
   width: 100%;
-}
-
-.skills-search-box {
-  position: relative;
-  max-width: 28rem;
-  width: 100%;
-}
-
-.skills-search-box .search-icon {
-  position: absolute;
-  left: 0.9rem;
-  top: 50%;
-  transform: translateY(-50%);
-  color: var(--text-dim);
-  pointer-events: none;
-}
-
-.skills-search-input {
-  width: 100%;
-  padding: 0.7rem 2.4rem 0.7rem 2.55rem;
-  border-radius: 0.55rem;
-  background: #0d0d10;
-  border: 1px solid var(--border-subtle);
-  color: var(--text-main);
-  font-size: 0.9rem;
-  outline: none;
-  transition: border-color 0.2s ease;
-}
-
-.skills-search-input:focus {
-  border-color: var(--border-accent);
-}
-
-.clear-search-btn {
-  position: absolute;
-  right: 0.75rem;
-  top: 50%;
-  transform: translateY(-50%);
-  color: var(--text-dim);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.clear-search-btn:hover {
-  color: #ffffff;
 }
 
 .skills-category-tabs {
@@ -1128,116 +1076,10 @@
   font-weight: 600;
 }
 
-.skills-page-content,
 .projects-page-content {
   max-width: 76rem;
   margin: 0 auto;
   padding: 0 1.5rem;
-}
-
-.skills-category-section {
-  margin-bottom: 3rem;
-}
-
-.skills-category-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 1.25rem;
-  padding-bottom: 0.75rem;
-  border-bottom: 1px solid var(--border-subtle);
-}
-
-.category-title-wrapper {
-  display: flex;
-  align-items: center;
-  gap: 0.65rem;
-}
-
-.cat-icon-badge {
-  width: 2.15rem;
-  height: 2.15rem;
-  border-radius: 0.5rem;
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid var(--border-subtle);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--text-main);
-}
-
-.skills-category-title {
-  font-size: 1.25rem;
-  font-weight: 700;
-  color: #ffffff;
-}
-
-.skills-count-badge {
-  font-family: var(--font-mono);
-  font-size: 0.725rem;
-  font-weight: 600;
-  color: var(--text-dim);
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-}
-
-.skills-cards-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
-  gap: 1rem;
-}
-
-.skills-page-card {
-  display: flex;
-  align-items: center;
-  gap: 0.9rem;
-  padding: 1rem 1.15rem;
-  background: var(--bg-card);
-  border: 1px solid var(--border-subtle);
-  border-radius: 0.85rem;
-  transition: border-color 0.2s ease, background-color 0.2s ease;
-}
-
-.skills-page-card:hover,
-.skills-page-card.hovered {
-  background: var(--bg-card-hover);
-  border-color: var(--border-accent);
-}
-
-.skill-card-icon-box {
-  width: 2.5rem;
-  height: 2.5rem;
-  border-radius: 0.55rem;
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid var(--border-subtle);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--text-main);
-  flex-shrink: 0;
-}
-
-.skill-card-body {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  gap: 0.15rem;
-  overflow: hidden;
-}
-
-.skill-card-title {
-  font-size: 0.95rem;
-  font-weight: 600;
-  color: #ffffff;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.skill-card-category-badge {
-  font-family: var(--font-mono);
-  font-size: 0.7rem;
-  color: var(--text-dim);
 }
 
 .skills-empty-state {

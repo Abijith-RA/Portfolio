@@ -6,7 +6,6 @@ import Hero from './components/Hero';
 import ProjectsGrid from './components/ProjectsGrid';
 import ProjectsPage from './components/ProjectsPage';
 import SkillsSection from './components/SkillsSection';
-import SkillsPage from './components/SkillsPage';
 import ExperienceTimeline from './components/ExperienceTimeline';
 import EducationSection from './components/EducationSection';
 import Footer from './components/Footer';
@@ -15,50 +14,59 @@ import './App.css';
 
 const ScrollCharacter = lazy(() => import('./components/ScrollCharacter'));
 
-export default function App() {
-  // Route view state ('home' | 'skills' | 'projects') synced with hash location
-  const [currentView, setCurrentView] = useState(() => {
-    if (typeof window !== 'undefined') {
-      if (window.location.hash === '#/skills') return 'skills';
-      if (window.location.hash === '#/projects') return 'projects';
-    }
-    return 'home';
-  });
+function getViewFromLocation() {
+  if (typeof window === 'undefined') return 'home';
+  const path = window.location.pathname.replace(/\/+$/, '') || '/';
+  const hash = window.location.hash;
+  if (path === '/projects' || hash === '#/projects') return 'projects';
+  return 'home';
+}
 
-  // Handle hash changes (e.g. browser back/forward buttons or direct links)
+export default function App() {
+  // Route view state ('home' | 'projects') synced with clean History API pathnames
+  const [currentView, setCurrentView] = useState(getViewFromLocation);
+
+  // Strip stale paths (including removed /skills) or legacy # hashes on mount and sync popstate
   useEffect(() => {
-    const handleHashChange = () => {
-      if (window.location.hash === '#/skills') {
-        setCurrentView('skills');
+    const syncCleanUrl = () => {
+      const nextView = getViewFromLocation();
+      const expectedPath = nextView === 'home' ? '/' : `/${nextView}`;
+      if (window.location.pathname !== expectedPath || window.location.hash) {
+        window.history.replaceState(null, '', expectedPath);
+      }
+      return nextView;
+    };
+
+    syncCleanUrl();
+
+    const handlePopState = () => {
+      const nextView = syncCleanUrl();
+      setCurrentView(nextView);
+      if (nextView !== 'home') {
         window.scrollTo({ top: 0, behavior: 'smooth' });
-      } else if (window.location.hash === '#/projects') {
-        setCurrentView('projects');
-        window.scrollTo({ top: 0, behavior: 'smooth' });
-      } else if (currentView !== 'home') {
-        setCurrentView('home');
       }
     };
 
-    window.addEventListener('hashchange', handleHashChange);
-    return () => window.removeEventListener('hashchange', handleHashChange);
-  }, [currentView]);
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, []);
 
-  // Programmatic navigation handler
-  const handleNavigate = useCallback((view, targetHash) => {
-    if (view === 'skills') {
-      setCurrentView('skills');
-      window.location.hash = '#/skills';
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    } else if (view === 'projects') {
+  // Programmatic clean-URL navigation handler (no # symbols in address bar)
+  const handleNavigate = useCallback((view, targetSelector) => {
+    if (view === 'projects') {
       setCurrentView('projects');
-      window.location.hash = '#/projects';
+      if (window.location.pathname !== '/projects' || window.location.hash) {
+        window.history.pushState(null, '', '/projects');
+      }
       window.scrollTo({ top: 0, behavior: 'smooth' });
     } else {
       setCurrentView('home');
-      if (targetHash) {
-        window.location.hash = targetHash;
+      if (window.location.pathname !== '/' || window.location.hash) {
+        window.history.pushState(null, '', '/');
+      }
+      if (targetSelector && targetSelector !== '#hero') {
         setTimeout(() => {
-          const targetEl = document.querySelector(targetHash);
+          const targetEl = document.querySelector(targetSelector);
           if (targetEl) {
             targetEl.scrollIntoView({ behavior: 'smooth' });
           } else {
@@ -94,13 +102,8 @@ export default function App() {
         currentView={currentView}
       />
 
-      {/* Dynamic View Rendering: Skills Page vs Projects Page vs Full Home Portfolio */}
-      {currentView === 'skills' ? (
-        <SkillsPage
-          skills={skills}
-          onNavigateHome={() => handleNavigate('home', '#hero')}
-        />
-      ) : currentView === 'projects' ? (
+      {/* Dynamic View Rendering: Projects Page vs Full Home Portfolio */}
+      {currentView === 'projects' ? (
         <ProjectsPage
           projects={projects}
           onNavigateHome={() => handleNavigate('home', '#hero')}
@@ -121,10 +124,7 @@ export default function App() {
             />
 
             {/* 4. Skills & Proficiencies Overview */}
-            <SkillsSection
-              skills={skills}
-              onNavigateSkills={() => handleNavigate('skills')}
-            />
+            <SkillsSection skills={skills} />
 
             {/* 5. Career Experience Timeline */}
             <ExperienceTimeline experience={experience} />

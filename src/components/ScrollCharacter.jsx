@@ -628,10 +628,9 @@ export default function ScrollCharacter({ currentView = 'home' }) {
             };
           });
 
-          // From navbar, catch the first card as soon as its top reaches <= 40% vh (and still has body below navbar)
-          // so fast wheel flicks never skip over the first container straight to card 2.
-          const eduMaxTop = currentZone === 'education' ? vh * 0.65 : vh * 0.40;
-          const visibleTopIdx = cards.findIndex((c) => c.bottom >= safeMinY + 56 && c.top <= eduMaxTop);
+          // Only stand strictly on a card's top border when its top edge is cleanly below the navbar clearance
+          const eduMaxTop = currentZone === 'education' ? vh * 0.68 : vh * 0.44;
+          const visibleTopIdx = cards.findIndex((c) => c.top >= safeMinY && c.top <= eduMaxTop);
 
           if (visibleTopIdx !== -1) {
             desiredZone = 'education';
@@ -650,7 +649,7 @@ export default function ScrollCharacter({ currentView = 'home' }) {
 
             dest = {
               px: activeCard.x,
-              py: clamp(activeCard.y, safeMinY, safeMaxY),
+              py: activeCard.y,
               heightPx: 102,
               yaw: eduState.currentIdx % 2 === 0 ? 0.28 : -0.28,
               pitchX: 0,

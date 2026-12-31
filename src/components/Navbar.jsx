@@ -55,7 +55,7 @@ export default function Navbar({ profile, onNavigate, currentView = 'home' }) {
     <nav className={`navbar-header ${scrolled ? 'scrolled' : ''}`}>
       <div className="nav-container">
         {/* Left: Brand Mark */}
-        <a href="#hero" className="nav-brand" onClick={handleBrandClick}>
+        <a href="/" className="nav-brand" onClick={handleBrandClick}>
           <div className="brand-icon">
             <img
               src="/favicon.png?v=2"
