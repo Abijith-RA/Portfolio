@@ -8,7 +8,7 @@
  */
 
 import { useState, useEffect } from 'react';
-import { Mail } from 'lucide-react';
+import { Mail, ArrowLeft } from 'lucide-react';
 import { GithubIcon, LinkedinIcon } from './Icons';
 
 export default function Navbar({ profile, onNavigate, currentView = 'home' }) {
@@ -54,25 +54,39 @@ export default function Navbar({ profile, onNavigate, currentView = 'home' }) {
   return (
     <nav className={`navbar-header ${scrolled ? 'scrolled' : ''}`}>
       <div className="nav-container">
-        {/* Left: Brand Mark */}
-        <a href="/" className="nav-brand" onClick={handleBrandClick}>
-          <div className="brand-icon">
-            <img
-              src="/favicon.png?v=2"
-              alt="AbijithRA Logo"
-              style={{
-                width: '22px',
-                height: '22px',
-                borderRadius: '4px',
-                objectFit: 'cover',
-                filter: 'grayscale(100%) contrast(1.15)'
-              }}
-            />
-          </div>
-          <span className="brand-text">
-            {profile?.name ? profile.name.toUpperCase() : 'PORTFOLIO'}
-          </span>
-        </a>
+        {/* Left: Back Button (on subpages) + Brand Mark */}
+        <div className="nav-left-group">
+          {currentView !== 'home' && onNavigate && (
+            <button
+              type="button"
+              className="nav-back-btn"
+              onClick={() => onNavigate('home', '#hero')}
+              aria-label="Back to portfolio"
+              title="Back to portfolio"
+            >
+              <ArrowLeft size={16} />
+            </button>
+          )}
+
+          <a href="/" className="nav-brand" onClick={handleBrandClick}>
+            <div className="brand-icon">
+              <img
+                src="/favicon.png?v=2"
+                alt="AbijithRA Logo"
+                style={{
+                  width: '22px',
+                  height: '22px',
+                  borderRadius: '4px',
+                  objectFit: 'cover',
+                  filter: 'grayscale(100%) contrast(1.15)'
+                }}
+              />
+            </div>
+            <span className="brand-text">
+              {profile?.name ? profile.name.toUpperCase() : 'PORTFOLIO'}
+            </span>
+          </a>
+        </div>
 
         {/* Right: Minimal Monochrome Quick-Connect Icons */}
         <div className="nav-icon-links">

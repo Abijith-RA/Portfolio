@@ -23,10 +23,9 @@ function getViewFromLocation() {
 }
 
 export default function App() {
-  // Route view state ('home' | 'projects') synced with clean History API pathnames
   const [currentView, setCurrentView] = useState(getViewFromLocation);
 
-  // Strip stale paths (including removed /skills) or legacy # hashes on mount and sync popstate
+  // Strip stale subpaths (e.g. removed /skills) or legacy # hashes and sync browser back/forward
   useEffect(() => {
     const syncCleanUrl = () => {
       const nextView = getViewFromLocation();
@@ -51,7 +50,6 @@ export default function App() {
     return () => window.removeEventListener('popstate', handlePopState);
   }, []);
 
-  // Programmatic clean-URL navigation handler (no # symbols in address bar)
   const handleNavigate = useCallback((view, targetSelector) => {
     if (view === 'projects') {
       setCurrentView('projects');
@@ -79,7 +77,6 @@ export default function App() {
     }
   }, []);
 
-  // Load portfolio data directly from editable content/*.md files
   const {
     profile,
     projects,
@@ -95,39 +92,35 @@ export default function App() {
         <ScrollCharacter currentView={currentView} />
       </Suspense>
 
-      {/* Top Navigation Header with View Routing */}
+      {/* Top Navigation Header */}
       <Navbar
         profile={profile}
         onNavigate={handleNavigate}
         currentView={currentView}
       />
 
-      {/* Dynamic View Rendering: Projects Page vs Full Home Portfolio */}
       {currentView === 'projects' ? (
-        <ProjectsPage
-          projects={projects}
-          onNavigateHome={() => handleNavigate('home', '#hero')}
-        />
+        <ProjectsPage projects={projects} />
       ) : (
         <>
           {/* 1. Full-Bleed Editorial Hero Section */}
           <Hero profile={profile} />
 
           <div className="main-content">
-            {/* 2. Learning Journey Roadmap */}
-            <EducationSection education={education} />
-
-            {/* 3. Featured Projects Grid */}
+            {/* 2. Projects Section */}
             <ProjectsGrid
               projects={projects}
               onNavigateProjects={() => handleNavigate('projects')}
             />
 
-            {/* 4. Skills & Proficiencies Overview */}
+            {/* 3. Skills Section */}
             <SkillsSection skills={skills} />
 
-            {/* 5. Career Experience Timeline */}
+            {/* 4. Experience Timeline */}
             <ExperienceTimeline experience={experience} />
+
+            {/* 5. Knowledge Path (Education Roadmap) */}
+            <EducationSection education={education} />
           </div>
         </>
       )}

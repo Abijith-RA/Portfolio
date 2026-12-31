@@ -1,66 +1,96 @@
 import { Briefcase, Calendar, MapPin } from 'lucide-react';
 import SectionWrapper from './SectionWrapper';
-import { useInteractiveText } from '../hooks/useInteractiveText';
-import { use3DTiltCard } from '../hooks/use3DTiltCard';
 import { useScrollReveal } from '../hooks/useScrollReveal';
 
-function TimelineCardWithTilt({ item, index = 0 }) {
-  const { isHovered, tiltProps } = use3DTiltCard(4, 6);
-  const direction = 'up';
-  const delay = (index % 3) * 90;
-  const reveal = useScrollReveal({ direction, delay, duration: 500 });
+function TimelineCard({ item, index = 0 }) {
+  const reveal = useScrollReveal({
+    direction: 'up',
+    delay: (index % 3) * 90,
+    duration: 500
+  });
 
-  const combinedRef = (node) => {
-    tiltProps.ref.current = node;
-    reveal.ref.current = node;
-  };
-
-  const combinedStyle = {
-    ...tiltProps.style,
-    opacity: reveal.style.opacity,
-    transform: reveal.isVisible ? tiltProps.style.transform : reveal.style.transform,
-    transition: reveal.isVisible
-      ? tiltProps.style.transition
-      : reveal.style.transition,
-    willChange: reveal.style.willChange
-  };
+  const hasProgression = item.isProgression && Array.isArray(item.roles) && item.roles.length > 1;
 
   return (
-    <div
-      ref={combinedRef}
-      onMouseMove={tiltProps.onMouseMove}
-      onMouseLeave={tiltProps.onMouseLeave}
-      style={combinedStyle}
-      className={`timeline-card ${isHovered ? 'hovered' : ''}`}
-    >
-      <div className="timeline-card-header">
-        <div>
-          <h3 className="timeline-role">{item.role}</h3>
-          <h4 className="timeline-company">{item.company}</h4>
-        </div>
+    <div ref={reveal.ref} style={reveal.style} className="timeline-card">
+      {hasProgression ? (
+        <>
+          <div className="timeline-card-header">
+            <div>
+              <h3 className="timeline-role">{item.company}</h3>
+            </div>
 
-        <div className="timeline-meta">
-          <span className="meta-pill">
-            <Calendar size={13} />
-            <span>{item.duration}</span>
-          </span>
-          {item.location && (
-            <span className="meta-pill">
-              <MapPin size={13} />
-              <span>{item.location}</span>
-            </span>
-          )}
-        </div>
-      </div>
+            <div className="timeline-meta">
+              {item.duration && (
+                <span className="meta-pill">
+                  <Calendar size={13} />
+                  <span>{item.duration}</span>
+                </span>
+              )}
+              {item.location && (
+                <span className="meta-pill">
+                  <MapPin size={13} />
+                  <span>{item.location}</span>
+                </span>
+              )}
+            </div>
+          </div>
 
-      <p className="timeline-description">{item.description}</p>
+          <div className="timeline-roles-stack">
+            {item.roles.map((r, rIdx) => (
+              <div
+                key={r.id || rIdx}
+                className={`timeline-subrole ${rIdx === item.roles.length - 1 ? 'is-latest' : ''}`}
+              >
+                <span className="timeline-subrole-dot" aria-hidden="true" />
+                <div className="timeline-subrole-body">
+                  <div className="timeline-subrole-head">
+                    <h4 className="timeline-subrole-title">{r.role}</h4>
+                    {r.duration && (
+                      <span className="meta-pill">
+                        <Calendar size={12} />
+                        <span>{r.duration}</span>
+                      </span>
+                    )}
+                  </div>
+                  {r.description && <p className="timeline-description">{r.description}</p>}
+                </div>
+              </div>
+            ))}
+          </div>
+        </>
+      ) : (
+        <>
+          <div className="timeline-card-header">
+            <div>
+              <h3 className="timeline-role">{item.role}</h3>
+              {item.company && <h4 className="timeline-company">{item.company}</h4>}
+            </div>
+
+            <div className="timeline-meta">
+              {item.duration && (
+                <span className="meta-pill">
+                  <Calendar size={13} />
+                  <span>{item.duration}</span>
+                </span>
+              )}
+              {item.location && (
+                <span className="meta-pill">
+                  <MapPin size={13} />
+                  <span>{item.location}</span>
+                </span>
+              )}
+            </div>
+          </div>
+
+          {item.description && <p className="timeline-description">{item.description}</p>}
+        </>
+      )}
     </div>
   );
 }
 
 export default function ExperienceTimeline({ experience }) {
-  const { styleProps: headingStyleProps } = useInteractiveText(12, 6);
-
   if (!experience || !Array.isArray(experience) || experience.length === 0) {
     return null;
   }
@@ -68,12 +98,7 @@ export default function ExperienceTimeline({ experience }) {
   return (
     <SectionWrapper id="experience">
       <div className="section-header">
-        <h2 className="section-title" {...headingStyleProps}>
-          Professional Experience
-        </h2>
-        <p className="section-description">
-          Track record of delivering production machine learning systems and research solutions.
-        </p>
+        <h2 className="section-title">Experience</h2>
       </div>
 
       <div className="timeline-wrapper">
@@ -81,13 +106,11 @@ export default function ExperienceTimeline({ experience }) {
 
         {experience.map((item, idx) => (
           <div key={item.id || idx} className="timeline-item">
-            {/* Node Icon */}
             <div className="timeline-node">
               <Briefcase size={16} />
             </div>
 
-            {/* Content Card */}
-            <TimelineCardWithTilt item={item} index={idx} />
+            <TimelineCard item={item} index={idx} />
           </div>
         ))}
       </div>

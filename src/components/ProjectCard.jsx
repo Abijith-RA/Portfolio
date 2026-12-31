@@ -1,120 +1,107 @@
-import { useState, useRef } from 'react';
-import { ExternalLink, Sparkles } from 'lucide-react';
+import { ExternalLink, GraduationCap, Building2, Sparkles, UserCheck } from 'lucide-react';
 import { GithubIcon } from './Icons';
 import { useScrollReveal } from '../hooks/useScrollReveal';
 
+function getTypeIcon(typeStr = '') {
+  const t = typeStr.toLowerCase();
+  if (t.includes('college') || t.includes('academic') || t.includes('university')) {
+    return <GraduationCap size={12} />;
+  }
+  if (t.includes('company') || t.includes('work') || t.includes('industry')) {
+    return <Building2 size={12} />;
+  }
+  if (t.includes('research') || t.includes('ai') || t.includes('ml')) {
+    return <Sparkles size={12} />;
+  }
+  return <UserCheck size={12} />;
+}
+
 export default function ProjectCard({ project, index = 0 }) {
-  const cardRef = useRef(null);
-  const [spotlight, setSpotlight] = useState({ x: 0, y: 0, active: false });
+  const reveal = useScrollReveal({
+    direction: 'up',
+    delay: (index % 3) * 90,
+    duration: 500
+  });
 
-  // Clean staggered entrance reveal
-  const direction = 'up';
-  const delay = (index % 3) * 90;
-  const reveal = useScrollReveal({ direction, delay, duration: 500 });
-
-  const combinedRef = (node) => {
-    cardRef.current = node;
-    reveal.ref.current = node;
-  };
-
-  const handleMouseMove = (e) => {
-    if (!cardRef.current) return;
-    if (typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(pointer: coarse)').matches) return;
-    const rect = cardRef.current.getBoundingClientRect();
-    setSpotlight({
-      x: e.clientX - rect.left,
-      y: e.clientY - rect.top,
-      active: true
-    });
-  };
-
-  const handleMouseLeave = () => {
-    setSpotlight((prev) => ({ ...prev, active: false }));
-  };
+  const githubUrl = project.github || project.github_url || project.repo_url;
+  const demoUrl = project.link || project.demo_url || project.live_url || project.url;
+  const typeLabel = project.project_type || project.status || project.context || project.type;
+  const hasCustomImage = Boolean(project.image_url && String(project.image_url).trim() !== '');
 
   return (
     <article
-      ref={combinedRef}
-      onMouseMove={handleMouseMove}
-      onMouseLeave={handleMouseLeave}
+      ref={reveal.ref}
       style={reveal.style}
-      className={`project-card-3d ${spotlight.active ? 'hovered' : ''}`}
+      className={`project-showcase-card ${hasCustomImage ? 'has-image' : 'no-image'}`}
     >
-      {/* Subtle monochrome spotlight on steady card */}
-      <div
-        className="card-spotlight-overlay"
-        style={{
-          background: spotlight.active
-            ? `radial-gradient(360px circle at ${spotlight.x}px ${spotlight.y}px, rgba(255, 255, 255, 0.065), transparent 70%)`
-            : 'none',
-          opacity: spotlight.active ? 1 : 0
-        }}
-      />
+      {hasCustomImage && (
+        <div className="project-showcase-media">
+          <img
+            src={project.image_url}
+            alt={project.title}
+            className="project-showcase-img"
+            loading="lazy"
+          />
+        </div>
+      )}
 
-      {/* Card Header Image / Visual */}
-      <div className="card-image-wrapper">
-        <img
-          src={project.image_url || 'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?q=80&w=800&auto=format&fit=crop'}
-          alt={project.title}
-          className="card-image"
-          loading="lazy"
-        />
-        <div className="card-image-overlay" />
-
-        {/* Status Badge */}
-        {project.status && (
-          <span className="card-status-badge">
-            <Sparkles size={12} />
-            <span>{project.status}</span>
-          </span>
-        )}
-      </div>
-
-      {/* Card Content Body */}
-      <div className="card-body">
-        <div className="card-meta">
-          <span className="card-category">{project.category || 'AI / ML Project'}</span>
+      <div className="project-showcase-body">
+        <div className="project-showcase-top">
+          <div className="project-showcase-meta">
+            <span className="card-category">{project.category || 'Project'}</span>
+            {typeLabel && (
+              <span className="project-type-chip">
+                {getTypeIcon(typeLabel)}
+                <span>{typeLabel}</span>
+              </span>
+            )}
+            {project.start_year && (
+              <span className="project-year-inline">{project.start_year}</span>
+            )}
+          </div>
         </div>
 
         <h3 className="card-title">{project.title}</h3>
         <p className="card-description">{project.description}</p>
 
-        {/* Tech Stack Pills */}
-        {Array.isArray(project.tech_stack) && project.tech_stack.length > 0 && (
-          <div className="tech-stack-container">
-            {project.tech_stack.map((tech, idx) => (
-              <span key={idx} className="tech-pill">
-                {tech}
-              </span>
-            ))}
-          </div>
-        )}
-
-        {/* Action Links */}
-        <div className="card-actions">
-          {(project.github || project.github_url || project.repo_url) && (
-            <a
-              href={project.github || project.github_url || project.repo_url}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="card-btn-outline"
-              aria-label="View Source Code"
-            >
-              <GithubIcon size={16} />
-              <span>Source</span>
-            </a>
+        <div className="project-showcase-footer">
+          {Array.isArray(project.tech_stack) && project.tech_stack.length > 0 && (
+            <div className="tech-stack-container">
+              {project.tech_stack.map((tech, idx) => (
+                <span key={idx} className="tech-pill">
+                  {tech}
+                </span>
+              ))}
+            </div>
           )}
-          {(project.link || project.demo_url || project.live_url || project.url) && (
-            <a
-              href={project.link || project.demo_url || project.live_url || project.url}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="card-btn-primary"
-              aria-label="View Live Demo"
-            >
-              <ExternalLink size={16} />
-              <span>Demo</span>
-            </a>
+
+          {(githubUrl || demoUrl) && (
+            <div className="card-actions">
+              {githubUrl && (
+                <a
+                  href={githubUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="card-btn-outline"
+                  aria-label="View Source Code"
+                >
+                  <GithubIcon size={15} />
+                  <span>Source Code</span>
+                </a>
+              )}
+              {demoUrl && (
+                <a
+                  href={demoUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="card-btn-primary"
+                  aria-label="View Live Demo"
+                >
+                  <ExternalLink size={15} />
+                  <span>Live Demo</span>
+                </a>
+              )}
+            </div>
           )}
         </div>
       </div>

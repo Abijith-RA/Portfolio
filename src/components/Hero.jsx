@@ -61,14 +61,6 @@ export default function Hero({ profile }) {
             <button
               type="button"
               className="hero-jump-link"
-              onClick={() => scrollToSection('education')}
-            >
-              <span>Knowledge Path</span>
-              <ArrowUpRight size={13} />
-            </button>
-            <button
-              type="button"
-              className="hero-jump-link"
               onClick={() => scrollToSection('projects')}
             >
               <span>Projects</span>
@@ -80,6 +72,22 @@ export default function Hero({ profile }) {
               onClick={() => scrollToSection('skills')}
             >
               <span>Skills</span>
+              <ArrowUpRight size={13} />
+            </button>
+            <button
+              type="button"
+              className="hero-jump-link"
+              onClick={() => scrollToSection('experience')}
+            >
+              <span>Experience</span>
+              <ArrowUpRight size={13} />
+            </button>
+            <button
+              type="button"
+              className="hero-jump-link"
+              onClick={() => scrollToSection('education')}
+            >
+              <span>Knowledge Path</span>
               <ArrowUpRight size={13} />
             </button>
           </div>

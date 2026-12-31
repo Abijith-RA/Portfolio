@@ -471,29 +471,59 @@ export default function ScrollCharacter({ currentView = 'home' }) {
       if (skillsEl && arenaEl) {
         const arenaRect = arenaEl.getBoundingClientRect();
         const skillsTriggerTop = currentZone === 'skills' ? vh * 0.68 : vh * 0.38;
-        if (arenaRect.top <= skillsTriggerTop && arenaRect.bottom >= vh * 0.24) {
+        const skillsMinBottom = currentZone === 'skills' ? vh * 0.24 : vh * 0.45;
+        if (arenaRect.top <= skillsTriggerTop && arenaRect.bottom >= skillsMinBottom) {
           const arenaNodes = window.__skillArenaState?.nodes || [];
-          if (arenaNodes.length > 0) {
+          // Only consider bubbles whose top rim sits comfortably below the navbar & inside viewport
+          const safeSkillNodes = arenaNodes.filter((n) => {
+            const topY = arenaRect.top + n.y - n.radius + 2;
+            return topY >= safeMinY + 6 && topY <= safeMaxY - 10;
+          });
+
+          // Allow slight 12px hysteresis for the currently-occupied bubble so gentle float doesn't flicker
+          const currentActiveNode = arenaNodes.find((n) => {
+            if (n.id !== bubbleHop.toId) return false;
+            const topY = arenaRect.top + n.y - n.radius + 2;
+            return topY >= safeMinY - 12 && topY <= safeMaxY - 6;
+          });
+
+          const candidateNodes = safeSkillNodes.length > 0
+            ? safeSkillNodes
+            : currentActiveNode
+              ? [currentActiveNode]
+              : [];
+
+          if (candidateNodes.length > 0) {
             inSkills = true;
             desiredZone = 'skills';
 
-            if (!bubbleHop.initialized || !arenaNodes.some((n) => n.id === bubbleHop.toId)) {
+            const hasValidTarget = candidateNodes.some((n) => n.id === bubbleHop.toId);
+            if (!bubbleHop.initialized || !hasValidTarget) {
               const cx = arenaRect.width / 2;
               const cy = arenaRect.height / 2;
-              const starter = [...arenaNodes].sort(
+              const starter = [...candidateNodes].sort(
                 (a, b) => Math.hypot(a.x - cx, a.y - cy) - Math.hypot(b.x - cx, b.y - cy)
               )[0];
-              bubbleHop.initialized = true;
-              bubbleHop.phase = 'stand';
-              bubbleHop.timer = 0;
-              bubbleHop.fromId = starter.id;
-              bubbleHop.toId = starter.id;
-              bubbleHop.justLandedId = starter.id;
+              if (!bubbleHop.initialized) {
+                bubbleHop.initialized = true;
+                bubbleHop.phase = 'stand';
+                bubbleHop.timer = 0;
+                bubbleHop.fromId = starter.id;
+                bubbleHop.toId = starter.id;
+                bubbleHop.justLandedId = starter.id;
+              } else {
+                // Current bubble moved out of safe bounds -> leap cleanly from actual current position to a safe visible bubble
+                bubbleHop.fromId = starter.id;
+                bubbleHop.toId = starter.id;
+                bubbleHop.phase = 'stand';
+                bubbleHop.timer = 0;
+                startTimedJump('skills', 0.72, 72, false);
+              }
             }
 
-            const targetBubble = arenaNodes.find((n) => n.id === bubbleHop.toId) || arenaNodes[0];
+            const targetBubble = candidateNodes.find((n) => n.id === bubbleHop.toId) || candidateNodes[0];
             const standX = clamp(arenaRect.left + targetBubble.x, 40, vw - 40);
-            const standY = clamp(arenaRect.top + targetBubble.y - targetBubble.radius + 3, safeMinY, safeMaxY);
+            const standY = arenaRect.top + targetBubble.y - targetBubble.radius + 2;
 
             if (currentZone === 'skills' && !activeJump.active) {
               bubbleHop.timer += dt;
@@ -502,7 +532,7 @@ export default function ScrollCharacter({ currentView = 'home' }) {
 
               if (bubbleHop.phase === 'stand') {
                 if (bubbleHop.timer >= standDuration) {
-                  const next = pickNextBubble(arenaNodes, bubbleHop.toId);
+                  const next = pickNextBubble(safeSkillNodes.length > 0 ? safeSkillNodes : candidateNodes, bubbleHop.toId);
                   if (next && next.id !== bubbleHop.toId) {
                     bubbleHop.fromId = bubbleHop.toId;
                     bubbleHop.toId = next.id;
@@ -537,7 +567,7 @@ export default function ScrollCharacter({ currentView = 'home' }) {
               } else {
                 const fromBubble = arenaNodes.find((n) => n.id === bubbleHop.fromId) || targetBubble;
                 const fromX = clamp(arenaRect.left + fromBubble.x, 40, vw - 40);
-                const fromY = clamp(arenaRect.top + fromBubble.y - fromBubble.radius + 3, safeMinY, safeMaxY);
+                const fromY = arenaRect.top + fromBubble.y - fromBubble.radius + 2;
                 const rawT = clamp(bubbleHop.timer / jumpDuration, 0, 1);
                 const jT = easeInOutSine(rawT);
                 const hopDist = Math.hypot(standX - fromX, standY - fromY);
@@ -561,7 +591,7 @@ export default function ScrollCharacter({ currentView = 'home' }) {
 
                 dest = {
                   px: clamp(lerp(fromX, standX, jT), 36, vw - 36),
-                  py: clamp(lerp(fromY, standY, jT) - arc, safeMinY, safeMaxY),
+                  py: clamp(lerp(fromY, standY, jT) - arc, navRect.bottom + 98, safeMaxY),
                   heightPx: 98,
                   yaw: dir * 0.72,
                   pitchX: lerp(0.18, -0.14, rawT) * parabola,
@@ -720,9 +750,10 @@ export default function ScrollCharacter({ currentView = 'home' }) {
           }
         }
       } else {
-        const posLambda = dest.lockTight ? 14 : 6.2;
+        const isStandingOnBubble = currentZone === 'skills' && bubbleHop.phase === 'stand';
+        const posLambda = isStandingOnBubble ? 48 : dest.lockTight ? 14 : 6.2;
         cur.px = damp(cur.px, dest.px, posLambda, dt);
-        cur.py = damp(cur.py, dest.py, dest.lockTight ? 18 : 8, dt);
+        cur.py = damp(cur.py, dest.py, isStandingOnBubble ? 48 : dest.lockTight ? 18 : 8, dt);
         cur.heightPx = damp(cur.heightPx, dest.heightPx, 6.5, dt);
         cur.yaw = damp(cur.yaw, dest.yaw, 6, dt);
         cur.pitchX = damp(cur.pitchX, dest.pitchX || 0, 8, dt);

@@ -26,7 +26,7 @@
   ============================================================================
 -->
 
-## RapidFill: Emergency Fuel Delivery App
+## RapidFill: Emergency Fuel Delivery UserApp
 Number: 1
 Category: Mobile App
 Type: College Project

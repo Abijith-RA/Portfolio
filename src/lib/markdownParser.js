@@ -12,14 +12,15 @@ function cleanMarkdown(raw = '') {
     .trim();
 }
 
-function splitHeadingSections(text) {
+function splitHeadingSections(text, level = 2) {
   const lines = text.split('\n');
   const introLines = [];
   const sections = [];
+  const headingPattern = new RegExp(`^#{${level}}\\s+(.+?)\\s*$`);
   let current = null;
 
   for (const line of lines) {
-    const headingMatch = line.match(/^##\s+(.+?)\s*$/);
+    const headingMatch = line.match(headingPattern);
     if (headingMatch) {
       if (current) {
         sections.push({
@@ -257,27 +258,155 @@ export function parseSkillsMarkdown(raw) {
   return skills;
 }
 
+function extractStartYear(item) {
+  if (!item) return Number.MAX_SAFE_INTEGER;
+
+  const explicit = `${item.start_year || ''}`.match(/\d{4}/);
+  if (explicit) return Number(explicit[0]);
+
+  const fallbackYears = `${item.duration || ''} ${item.period || ''} ${item.years || ''}`.match(/\d{4}/g);
+  if (fallbackYears && fallbackYears.length > 0) {
+    return Math.min(...fallbackYears.map(Number));
+  }
+
+  return Number.MAX_SAFE_INTEGER;
+}
+
+function formatExperienceDuration(startYear, duration) {
+  const cleanYear = (startYear || '').trim();
+  const cleanDuration = (duration || '').trim();
+  if (!cleanYear) return cleanDuration;
+  if (!cleanDuration) return cleanYear;
+  if (cleanDuration.includes(cleanYear)) return cleanDuration;
+  return `${cleanYear} · ${cleanDuration}`;
+}
+
 export function parseExperienceMarkdown(raw) {
   const cleaned = cleanMarkdown(raw);
   if (!cleaned) return [];
 
-  const { sections } = splitHeadingSections(cleaned);
-  const items = sections.map((section, idx) => {
-    const { fields, description } = parseFieldsAndBody(section.body);
-    return {
-      id: idx + 1,
-      role: section.heading,
-      company: fields.company || fields.organization || fields.employer || '',
-      duration: fields.duration || fields.period || fields.years || '',
-      location: fields.location || fields.place || '',
-      description: fields.description || fields.details || description || ''
-    };
-  });
+  const { sections } = splitHeadingSections(cleaned, 2);
+  const parsedItems = [];
 
-  return items.sort((a, b) => {
-    const yearA = extractSortYear(a);
-    const yearB = extractSortYear(b);
-    if (yearB !== yearA) return yearB - yearA;
+  for (let idx = 0; idx < sections.length; idx++) {
+    const section = sections[idx];
+    const { intro: companyHeaderBlock, sections: subRoles } = splitHeadingSections(section.body, 3);
+
+    if (subRoles.length > 0) {
+      const { fields: compFields } = parseFieldsAndBody(companyHeaderBlock);
+      const roles = subRoles.map((sub, rIdx) => {
+        const { fields: roleFields, description } = parseFieldsAndBody(sub.body);
+        const startYear = roleFields.year || roleFields.start || roleFields.start_year || '';
+        const rawDuration = roleFields.duration || roleFields.period || roleFields.years || '';
+        return {
+          id: `${idx + 1}-${rIdx + 1}`,
+          orderIndex: rIdx,
+          role: sub.heading,
+          start_year: startYear,
+          duration: formatExperienceDuration(startYear, rawDuration),
+          location: roleFields.location || roleFields.place || '',
+          description: roleFields.description || roleFields.details || description || ''
+        };
+      });
+
+      const compStart = compFields.year || compFields.start || compFields.start_year || '';
+      const compDuration = compFields.duration || compFields.period || compFields.years || '';
+
+      parsedItems.push({
+        id: idx + 1,
+        isProgression: roles.length > 1,
+        role: roles[0]?.role || '',
+        company: compFields.company || compFields.organization || section.heading,
+        start_year: compStart || roles[0]?.start_year || '',
+        duration: formatExperienceDuration(compStart, compDuration),
+        location: compFields.location || compFields.place || roles.find((r) => r.location)?.location || '',
+        description: roles[0]?.description || '',
+        roles
+      });
+    } else {
+      const { fields, description } = parseFieldsAndBody(section.body);
+      const startYear = fields.year || fields.start || fields.start_year || '';
+      const rawDuration = fields.duration || fields.period || fields.years || '';
+      parsedItems.push({
+        id: idx + 1,
+        isProgression: false,
+        role: section.heading,
+        company: fields.company || fields.organization || fields.employer || '',
+        start_year: startYear,
+        duration: formatExperienceDuration(startYear, rawDuration),
+        location: fields.location || fields.place || '',
+        description: fields.description || fields.details || description || '',
+        roles: []
+      });
+    }
+  }
+
+  // Merge entries sharing the same company name into a single promotion timeline card
+  const grouped = [];
+  const companyMap = new Map();
+
+  for (const item of parsedItems) {
+    const companyKey = (item.company || '').trim().toLowerCase();
+    if (!companyKey) {
+      grouped.push(item);
+      continue;
+    }
+
+    const existing = companyMap.get(companyKey);
+    if (existing) {
+      if (existing.roles.length === 0) {
+        existing.roles.push({
+          id: `${existing.id}-0`,
+          orderIndex: 0,
+          role: existing.role,
+          start_year: existing.start_year,
+          duration: existing.duration,
+          location: existing.location,
+          description: existing.description
+        });
+      }
+      if (item.roles.length > 0) {
+        existing.roles.push(...item.roles);
+      } else {
+        existing.roles.push({
+          id: `${item.id}`,
+          orderIndex: existing.roles.length,
+          role: item.role,
+          start_year: item.start_year,
+          duration: item.duration,
+          location: item.location,
+          description: item.description
+        });
+      }
+      existing.isProgression = existing.roles.length > 1;
+      if (!existing.location && item.location) existing.location = item.location;
+    } else {
+      companyMap.set(companyKey, item);
+      grouped.push(item);
+    }
+  }
+
+  // Sort roles inside each company chronologically: oldest at top -> newest/upgraded down below
+  for (const item of grouped) {
+    if (item.roles.length > 1) {
+      item.roles.sort((a, b) => {
+        const ya = extractStartYear(a);
+        const yb = extractStartYear(b);
+        if (ya !== yb) return ya - yb;
+        return (a.orderIndex ?? 0) - (b.orderIndex ?? 0);
+      });
+      const earliestYear = item.roles.map(extractStartYear).find((y) => y < Number.MAX_SAFE_INTEGER);
+      if (earliestYear !== undefined && !item.start_year) {
+        item.start_year = String(earliestYear);
+      }
+    }
+  }
+
+  // Sort experience companies chronologically: oldest first at top -> newest down below
+  return grouped.sort((a, b) => {
+    const yearA = extractStartYear(a);
+    const yearB = extractStartYear(b);
+    if (yearA !== yearB) return yearA - yearB;
     return a.id - b.id;
   });
 }
