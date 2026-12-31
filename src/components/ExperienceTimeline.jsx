@@ -1,92 +1,91 @@
-import { Briefcase, Calendar, MapPin } from 'lucide-react';
+import { MapPin, Calendar, ArrowUpRight } from 'lucide-react';
 import SectionWrapper from './SectionWrapper';
 import { useScrollReveal } from '../hooks/useScrollReveal';
 
-function TimelineCard({ item, index = 0 }) {
+function getDisplayYearLabel(item) {
+  if (item.isProgression && Array.isArray(item.roles) && item.roles.length > 1) {
+    const years = item.roles
+      .map((r) => String(r.start_year || '').trim())
+      .filter(Boolean);
+    if (years.length > 1 && years[0] !== years[years.length - 1]) {
+      return `${years[0]} – ${years[years.length - 1]}`;
+    }
+    if (years.length > 0) return years[0];
+  }
+  return item.start_year || '';
+}
+
+function EditorialExperienceRow({ item, index = 0 }) {
   const reveal = useScrollReveal({
     direction: 'up',
-    delay: (index % 3) * 90,
+    delay: (index % 3) * 80,
     duration: 500
   });
 
   const hasProgression = item.isProgression && Array.isArray(item.roles) && item.roles.length > 1;
+  const yearLabel = getDisplayYearLabel(item);
 
   return (
-    <div ref={reveal.ref} style={reveal.style} className="timeline-card">
-      {hasProgression ? (
-        <>
-          <div className="timeline-card-header">
-            <div>
-              <h3 className="timeline-role">{item.company}</h3>
-            </div>
-
-            <div className="timeline-meta">
-              {item.duration && (
-                <span className="meta-pill">
-                  <Calendar size={13} />
-                  <span>{item.duration}</span>
-                </span>
-              )}
-              {item.location && (
-                <span className="meta-pill">
-                  <MapPin size={13} />
-                  <span>{item.location}</span>
-                </span>
-              )}
-            </div>
+    <article ref={reveal.ref} style={reveal.style} className="exp-ledger-card">
+      {/* Left Architectural Company Pane */}
+      <div className="exp-ledger-side">
+        {yearLabel && (
+          <span className="exp-year-pill">
+            <span className="exp-year-dot" aria-hidden="true" />
+            <span>{yearLabel}</span>
+          </span>
+        )}
+        {item.company && <h3 className="exp-company">{item.company}</h3>}
+        {item.location && (
+          <div className="exp-location">
+            <MapPin size={12} />
+            <span>{item.location}</span>
           </div>
+        )}
+      </div>
 
-          <div className="timeline-roles-stack">
-            {item.roles.map((r, rIdx) => (
+      {/* Right Roles & Summary Pane */}
+      <div className="exp-ledger-main">
+        {hasProgression ? (
+          item.roles.map((r, rIdx) => {
+            const isLatest = rIdx === item.roles.length - 1;
+            return (
               <div
                 key={r.id || rIdx}
-                className={`timeline-subrole ${rIdx === item.roles.length - 1 ? 'is-latest' : ''}`}
+                className={`exp-role-step ${isLatest ? 'is-latest' : ''}`}
               >
-                <span className="timeline-subrole-dot" aria-hidden="true" />
-                <div className="timeline-subrole-body">
-                  <div className="timeline-subrole-head">
-                    <h4 className="timeline-subrole-title">{r.role}</h4>
-                    {r.duration && (
-                      <span className="meta-pill">
-                        <Calendar size={12} />
-                        <span>{r.duration}</span>
-                      </span>
-                    )}
-                  </div>
-                  {r.description && <p className="timeline-description">{r.description}</p>}
+                <div className="exp-role-header">
+                  <h4 className="exp-role-title">
+                    {rIdx > 0 && <ArrowUpRight size={15} className="exp-upgrade-icon" aria-hidden="true" />}
+                    <span>{r.role}</span>
+                  </h4>
+                  {r.duration && (
+                    <span className="meta-pill">
+                      <Calendar size={12} />
+                      <span>{r.duration}</span>
+                    </span>
+                  )}
                 </div>
+                {r.description && <p className="exp-description">{r.description}</p>}
               </div>
-            ))}
-          </div>
-        </>
-      ) : (
-        <>
-          <div className="timeline-card-header">
-            <div>
-              <h3 className="timeline-role">{item.role}</h3>
-              {item.company && <h4 className="timeline-company">{item.company}</h4>}
-            </div>
-
-            <div className="timeline-meta">
+            );
+          })
+        ) : (
+          <div className="exp-role-step is-latest">
+            <div className="exp-role-header">
+              <h4 className="exp-role-title">{item.role}</h4>
               {item.duration && (
                 <span className="meta-pill">
-                  <Calendar size={13} />
+                  <Calendar size={12} />
                   <span>{item.duration}</span>
                 </span>
               )}
-              {item.location && (
-                <span className="meta-pill">
-                  <MapPin size={13} />
-                  <span>{item.location}</span>
-                </span>
-              )}
             </div>
+            {item.description && <p className="exp-description">{item.description}</p>}
           </div>
-
-          {item.description && <p className="timeline-description">{item.description}</p>}
-        </>
-      )}
-    </div>
+        )}
+      </div>
+    </article>
   );
 }
 
@@ -101,17 +100,9 @@ export default function ExperienceTimeline({ experience }) {
         <h2 className="section-title">Experience</h2>
       </div>
 
-      <div className="timeline-wrapper">
-        <div className="timeline-line" />
-
+      <div className="exp-ledger-list">
         {experience.map((item, idx) => (
-          <div key={item.id || idx} className="timeline-item">
-            <div className="timeline-node">
-              <Briefcase size={16} />
-            </div>
-
-            <TimelineCard item={item} index={idx} />
-          </div>
+          <EditorialExperienceRow key={item.id || idx} item={item} index={idx} />
         ))}
       </div>
     </SectionWrapper>

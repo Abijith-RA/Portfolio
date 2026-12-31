@@ -870,76 +870,141 @@
   background: var(--text-muted);
 }
 
-/* ── Experience & Education Timelines ─────────────────────────────────────── */
-.timeline-wrapper {
-  position: relative;
-  max-width: 48rem;
+/* ── Two-Pane Obsidian Experience Ledger (Static, Distinct from Roadmap) ─── */
+.exp-ledger-list {
+  max-width: 58rem;
   margin: 0 auto;
   display: flex;
   flex-direction: column;
-  gap: 1.5rem;
+  gap: 1.35rem;
 }
 
-.timeline-line {
-  position: absolute;
-  top: 0.5rem;
-  bottom: 0.5rem;
-  left: 1.15rem;
-  width: 1px;
-  background: linear-gradient(to bottom, rgba(255, 255, 255, 0.25), rgba(255, 255, 255, 0.08), transparent);
-}
-
-.timeline-item {
-  position: relative;
-  padding-left: 3.25rem;
-}
-
-.timeline-node {
-  position: absolute;
-  left: 0;
-  top: 0.25rem;
-  width: 2.3rem;
-  height: 2.3rem;
-  border-radius: 0.55rem;
-  background: #0d0d10;
-  border: 1px solid var(--border-accent);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--text-main);
-}
-
-.timeline-card {
+.exp-ledger-card {
+  display: grid;
+  grid-template-columns: 16.5rem minmax(0, 1fr);
   background: var(--bg-card);
   border: 1px solid var(--border-subtle);
   border-radius: 1rem;
-  padding: 1.5rem;
+  overflow: hidden;
 }
 
-.timeline-card-header {
+.exp-ledger-side {
   display: flex;
-  justify-content: space-between;
+  flex-direction: column;
   align-items: flex-start;
-  gap: 1rem;
-  flex-wrap: wrap;
-  margin-bottom: 0.75rem;
+  justify-content: flex-start;
+  gap: 0.65rem;
+  padding: 1.6rem 1.5rem;
+  background:
+    linear-gradient(to right, rgba(255, 255, 255, 0.024) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.024) 1px, transparent 1px),
+    #08080a;
+  background-size: 28px 28px;
+  border-right: 1px solid var(--border-subtle);
 }
 
-.timeline-role {
+.exp-year-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.25rem 0.65rem;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  color: #e4e4e7;
+}
+
+.exp-year-dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 9999px;
+  background: #ffffff;
+}
+
+.exp-company {
   font-size: 1.15rem;
+  font-weight: 700;
+  color: #ffffff;
+  line-height: 1.3;
+}
+
+.exp-location {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-family: var(--font-mono);
+  font-size: 0.73rem;
+  color: var(--text-dim);
+}
+
+.exp-ledger-main {
+  padding: 1.6rem 1.8rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1.35rem;
+}
+
+.exp-role-step {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.exp-role-step + .exp-role-step {
+  padding-top: 1.25rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.07);
+}
+
+.exp-role-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.85rem;
+  flex-wrap: wrap;
+}
+
+.exp-role-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 1.08rem;
+  font-weight: 600;
+  color: #e4e4e7;
+}
+
+.exp-role-step.is-latest .exp-role-title {
   color: #ffffff;
 }
 
-.timeline-company {
-  font-size: 0.925rem;
-  color: var(--text-muted);
-  font-weight: 500;
+.exp-upgrade-icon {
+  color: #a1a1aa;
+  flex-shrink: 0;
 }
 
-.timeline-meta {
-  display: flex;
-  gap: 0.5rem;
-  flex-wrap: wrap;
+.exp-description {
+  font-size: 0.925rem;
+  color: var(--text-muted);
+  line-height: 1.68;
+}
+
+@media (max-width: 767px) {
+  .exp-ledger-card {
+    grid-template-columns: 1fr;
+  }
+
+  .exp-ledger-side {
+    padding: 1.25rem 1.35rem;
+    border-right: none;
+    border-bottom: 1px solid var(--border-subtle);
+  }
+
+  .exp-ledger-main {
+    padding: 1.35rem;
+  }
 }
 
 .meta-pill {
@@ -953,73 +1018,6 @@
   font-family: var(--font-mono);
   font-size: 0.75rem;
   color: var(--text-muted);
-}
-
-.timeline-description {
-  font-size: 0.925rem;
-  color: var(--text-muted);
-  line-height: 1.65;
-}
-
-.timeline-roles-stack {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  gap: 1.25rem;
-  margin-top: 1.15rem;
-  padding-top: 1.15rem;
-  border-top: 1px solid rgba(255, 255, 255, 0.07);
-}
-
-.timeline-subrole {
-  position: relative;
-  padding-left: 1.5rem;
-}
-
-.timeline-subrole::before {
-  content: '';
-  position: absolute;
-  left: 0.3rem;
-  top: 0.95rem;
-  bottom: -1.35rem;
-  width: 1px;
-  background: rgba(255, 255, 255, 0.12);
-}
-
-.timeline-subrole:last-child::before {
-  display: none;
-}
-
-.timeline-subrole-dot {
-  position: absolute;
-  left: 0;
-  top: 0.42rem;
-  width: 0.65rem;
-  height: 0.65rem;
-  border-radius: 9999px;
-  background: #27272a;
-  border: 1px solid rgba(255, 255, 255, 0.35);
-}
-
-.timeline-subrole.is-latest .timeline-subrole-dot {
-  background: #ffffff;
-  border-color: #ffffff;
-  box-shadow: 0 0 10px rgba(255, 255, 255, 0.35);
-}
-
-.timeline-subrole-head {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 0.75rem;
-  flex-wrap: wrap;
-  margin-bottom: 0.45rem;
-}
-
-.timeline-subrole-title {
-  font-size: 1rem;
-  font-weight: 600;
-  color: #f4f4f5;
 }
 
 /* ── Footer ───────────────────────────────────────────────────────────────── */
