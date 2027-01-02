@@ -892,15 +892,55 @@
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  justify-content: flex-start;
-  gap: 0.65rem;
-  padding: 1.6rem 1.5rem;
+  justify-content: space-between;
+  gap: 1.15rem;
+  padding: 1.5rem 1.45rem 1.1rem;
   background:
     linear-gradient(to right, rgba(255, 255, 255, 0.024) 1px, transparent 1px),
     linear-gradient(to bottom, rgba(255, 255, 255, 0.024) 1px, transparent 1px),
     #08080a;
   background-size: 28px 28px;
   border-right: 1px solid var(--border-subtle);
+}
+
+.exp-ledger-side-info {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.55rem;
+  width: 100%;
+}
+
+.exp-workstation-stage {
+  position: relative;
+  width: 100%;
+  max-width: 12.5rem;
+  height: 6.5rem;
+  margin-top: auto;
+}
+
+.exp-workstation-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.exp-seat-anchor {
+  position: absolute;
+  left: 29%;
+  top: 90%;
+  width: 2px;
+  height: 2px;
+  pointer-events: none;
+}
+
+.exp-code-pulse {
+  animation: expCodeBlink 1.3s ease-in-out infinite;
+}
+
+@keyframes expCodeBlink {
+  0%, 100% { opacity: 0.45; }
+  50% { opacity: 1; }
 }
 
 .exp-year-pill {

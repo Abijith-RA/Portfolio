@@ -378,6 +378,10 @@ export default function ScrollCharacter({ currentView = 'home' }) {
       currentIdx: 0
     };
 
+    const expState = {
+      currentIdx: 0
+    };
+
     const bubbleHop = {
       initialized: false,
       phase: 'stand',
@@ -394,6 +398,7 @@ export default function ScrollCharacter({ currentView = 'home' }) {
       yaw: 0.24,
       pitchX: 0,
       jumpBlend: 0,
+      sitBlend: 0,
       shadowOpacity: 0.16
     };
 
@@ -445,6 +450,7 @@ export default function ScrollCharacter({ currentView = 'home' }) {
       const safeMaxY = vh - 18;
 
       const eduEl = document.getElementById('education');
+      const expEl = document.getElementById('experience');
       const skillsEl = document.getElementById('skills');
       const arenaEl = document.querySelector('#skills .skills-arena-container');
 
@@ -629,8 +635,65 @@ export default function ScrollCharacter({ currentView = 'home' }) {
         }
       }
 
-      // 2. Check Knowledge Path (#education) — Stand near the graduation node on each card, jump only when reached
-      if (!inSkills && eduEl) {
+      // 2. Check Experience (#experience) — Leap onto each company's empty workstation seat & code
+      let inExperience = false;
+      if (!inSkills && expEl) {
+        const seatEls = Array.from(expEl.querySelectorAll('.exp-seat-anchor'));
+        if (seatEls.length > 0) {
+          const seats = seatEls.map((el) => {
+            const r = el.getBoundingClientRect();
+            return {
+              x: clamp(r.left, 44, vw - 44),
+              y: r.top,
+              top: r.top
+            };
+          });
+
+          const leavingSkillsDownward =
+            currentZone === 'skills' && (!arenaEl || arenaEl.getBoundingClientRect().top < 0);
+          const expMaxTop =
+            currentZone === 'experience' || leavingSkillsDownward ? safeMaxY - 8 : vh * 0.62;
+          const visibleSeatIdx = seats.findIndex((s) => s.top >= safeMinY - 12 && s.top <= expMaxTop);
+
+          if (visibleSeatIdx !== -1) {
+            inExperience = true;
+            desiredZone = 'experience';
+            const targetIdx = visibleSeatIdx;
+
+            if (currentZone === 'experience' && !activeJump.active && targetIdx !== expState.currentIdx) {
+              expState.currentIdx += Math.sign(targetIdx - expState.currentIdx);
+              startTimedJump('experience', 0.76, 74, false);
+            } else if (currentZone !== 'experience') {
+              expState.currentIdx = targetIdx;
+            }
+
+            const activeSeat = seats[expState.currentIdx];
+            window.dispatchEvent(
+              new CustomEvent('portfolio:experience-seat', {
+                detail: { index: activeJump.active ? -1 : expState.currentIdx }
+              })
+            );
+
+            dest = {
+              px: activeSeat.x,
+              py: activeSeat.y,
+              heightPx: 88,
+              yaw: 1.15,
+              pitchX: 0,
+              jumpBlend: 0,
+              shadowOpacity: 0.14,
+              lockTight: true
+            };
+          }
+        }
+      }
+
+      if (!inExperience) {
+        window.dispatchEvent(new CustomEvent('portfolio:experience-seat', { detail: { index: -1 } }));
+      }
+
+      // 3. Check Knowledge Path (#education) — Stand near the graduation node on each card, jump only when reached
+      if (!inSkills && !inExperience && eduEl) {
         const cardEls = Array.from(eduEl.querySelectorAll('.roadmap-card'));
         const headingEl = eduEl.querySelector('.section-title');
         const headingRect = headingEl ? headingEl.getBoundingClientRect() : null;
@@ -761,6 +824,9 @@ export default function ScrollCharacter({ currentView = 'home' }) {
         cur.shadowOpacity = damp(cur.shadowOpacity, dest.shadowOpacity, 7, dt);
       }
 
+      const targetSit = currentZone === 'experience' && !activeJump.active ? 1 : 0;
+      cur.sitBlend = damp(cur.sitBlend, targetSit, targetSit > cur.sitBlend ? 9 : 12, dt);
+
       // Compute calm, scroll-proportional locomotion intensity (slow stroll on gentle scroll)
       const horizVel = Math.abs(cur.px - prevX) / dt;
       const moveSignal = currentZone === 'navbar' && !activeJump.active
@@ -776,7 +842,7 @@ export default function ScrollCharacter({ currentView = 'home' }) {
       squashVel += springForce * dt;
       squashY = clamp(squashY + squashVel * dt, 0.78, 1.15);
 
-      // Apply fluid running & jumping skeletal animation on the rigged SkinnedMesh bones
+      // Apply fluid running, jumping, and workstation-sitting skeletal animation on the rigged SkinnedMesh bones
       if (rigBones) {
         const isNavbarRun = currentZone === 'navbar' && !activeJump.active;
         const runAmt = isNavbarRun ? walkSpeedSmooth : 0;
@@ -784,41 +850,51 @@ export default function ScrollCharacter({ currentView = 'home' }) {
         const strideCos = Math.cos(walkPhase);
         const stride = strideSin * runAmt;
         const jb = cur.jumpBlend;
+        const sb = cur.sitBlend * (1 - jb);
 
         const runBounce = (1 - Math.abs(strideCos)) * runAmt * 0.036;
-        const idleBreath = Math.sin(time * 2.1) * 0.007 * (1 - runAmt) * (1 - jb);
+        const idleBreath = Math.sin(time * 2.1) * 0.007 * (1 - runAmt) * (1 - jb) * (1 - sb);
 
-        rigBones.hips.position.y = 0.32 + runBounce + idleBreath;
-        rigBones.spine.rotation.y = stride * 0.16;
-        rigBones.spine.rotation.z = -stride * 0.04;
-        rigBones.spine.rotation.x = lerp(runAmt * 0.14 + Math.sin(time * 2.1) * 0.02, -0.1 + cur.pitchX * 0.5, jb);
+        const baseHipsY = 0.32 + runBounce + idleBreath;
+        rigBones.hips.position.y = lerp(baseHipsY, 0.22 + Math.sin(time * 2.4) * 0.003, sb);
+        rigBones.spine.rotation.y = stride * 0.16 * (1 - sb);
+        rigBones.spine.rotation.z = -stride * 0.04 * (1 - sb);
+        const standSpineX = lerp(runAmt * 0.14 + Math.sin(time * 2.1) * 0.02, -0.1 + cur.pitchX * 0.5, jb);
+        rigBones.spine.rotation.x = lerp(standSpineX, 0.16, sb);
 
-        rigBones.head.rotation.y = Math.sin(time * 1.1) * 0.07 * (1 - runAmt * 0.6) * (1 - jb);
-        rigBones.head.rotation.x = lerp(-runAmt * 0.10 + Math.sin(time * 2.1) * 0.025, 0.08, jb);
+        rigBones.head.rotation.y = Math.sin(time * 1.1) * 0.07 * (1 - runAmt * 0.6) * (1 - jb) * (1 - sb);
+        const standHeadX = lerp(-runAmt * 0.10 + Math.sin(time * 2.1) * 0.025, 0.08, jb);
+        rigBones.head.rotation.x = lerp(standHeadX, 0.1 + Math.sin(time * 2.4) * 0.03, sb);
 
-        // Upper arms hang comfortably at idle, pump dynamically while running, raise naturally on jump
-        rigBones.leftArm.rotation.z = lerp(0.32, -0.82, jb);
-        rigBones.rightArm.rotation.z = lerp(-0.32, 0.82, jb);
-        rigBones.leftArm.rotation.x = lerp(-stride * 0.72, -0.45, jb);
-        rigBones.rightArm.rotation.x = lerp(stride * 0.72, -0.45, jb);
+        // Upper arms hang comfortably at idle, pump while running, raise on jump, or tuck beside ribs toward keyboard when seated
+        rigBones.leftArm.rotation.z = lerp(lerp(0.32, -0.82, jb), 0.48, sb);
+        rigBones.rightArm.rotation.z = lerp(lerp(-0.32, 0.82, jb), -0.48, sb);
+        const typingL = -0.48 + Math.sin(time * 8.5) * 0.025;
+        const typingR = -0.48 + Math.cos(time * 8.5) * 0.025;
+        rigBones.leftArm.rotation.x = lerp(lerp(-stride * 0.72, -0.45, jb), typingL, sb);
+        rigBones.rightArm.rotation.x = lerp(lerp(stride * 0.72, -0.45, jb), typingR, sb);
 
-        // Elbows bend forward naturally during running stride
+        // Elbows bend forward ~90° at desk height and bring hands inward over the laptop keyboard
         const leftElbowFlex = lerp(0.18 + Math.max(0, strideSin) * 0.72 * runAmt, 0.55, jb);
         const rightElbowFlex = lerp(0.18 + Math.max(0, -strideSin) * 0.72 * runAmt, 0.55, jb);
-        rigBones.leftForearm.rotation.x = -leftElbowFlex;
-        rigBones.rightForearm.rotation.x = -rightElbowFlex;
-        rigBones.leftForearm.rotation.y = leftElbowFlex * 0.38;
-        rigBones.rightForearm.rotation.y = -rightElbowFlex * 0.38;
+        const finalElbowL = lerp(leftElbowFlex, 1.04 + Math.sin(time * 10) * 0.05, sb);
+        const finalElbowR = lerp(rightElbowFlex, 1.04 + Math.cos(time * 10) * 0.05, sb);
+        rigBones.leftForearm.rotation.x = -finalElbowL;
+        rigBones.rightForearm.rotation.x = -finalElbowR;
+        rigBones.leftForearm.rotation.z = lerp(0, 0.22, sb);
+        rigBones.rightForearm.rotation.z = lerp(0, -0.22, sb);
+        rigBones.leftForearm.rotation.y = finalElbowL * lerp(0.38, 0.08, sb);
+        rigBones.rightForearm.rotation.y = -finalElbowR * lerp(0.38, 0.08, sb);
 
-        // Thighs drive smooth running gait + tuck forward mid-jump
-        rigBones.leftLeg.rotation.x = lerp(stride * 0.82, -0.58, jb);
-        rigBones.rightLeg.rotation.x = lerp(-stride * 0.82, -0.22, jb);
+        // Thighs drive smooth running gait, tuck mid-jump, or bend 75° forward to sit cleanly on the chair
+        rigBones.leftLeg.rotation.x = lerp(lerp(stride * 0.82, -0.58, jb), -1.28, sb);
+        rigBones.rightLeg.rotation.x = lerp(lerp(-stride * 0.82, -0.22, jb), -1.28, sb);
 
-        // Knees flex smoothly on lift/back-swing and tuck during jump arc (+rotation.x bends shin backward)
+        // Knees flex on lift/jump or drop cleanly 78° down when seated (+rotation.x bends shin backward)
         const leftKneeFlex = lerp(Math.max(0, -strideCos) * 0.85 * runAmt, 0.85, jb);
         const rightKneeFlex = lerp(Math.max(0, strideCos) * 0.85 * runAmt, 0.65, jb);
-        rigBones.leftKnee.rotation.x = leftKneeFlex;
-        rigBones.rightKnee.rotation.x = rightKneeFlex;
+        rigBones.leftKnee.rotation.x = lerp(leftKneeFlex, 1.34, sb);
+        rigBones.rightKnee.rotation.x = lerp(rightKneeFlex, 1.34, sb);
       }
 
       const vw = window.innerWidth;

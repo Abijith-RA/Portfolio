@@ -116,7 +116,7 @@ export default function App() {
             {/* 3. Skills Section */}
             <SkillsSection skills={skills} />
 
-            {/* 4. Experience Timeline */}
+            {/* 4. Training Timeline */}
             <ExperienceTimeline experience={experience} />
 
             {/* 5. Knowledge Path (Education Roadmap) */}

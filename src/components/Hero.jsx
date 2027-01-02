@@ -79,7 +79,7 @@ export default function Hero({ profile }) {
               className="hero-jump-link"
               onClick={() => scrollToSection('experience')}
             >
-              <span>Experience</span>
+              <span>Training</span>
               <ArrowUpRight size={13} />
             </button>
             <button
