@@ -3,7 +3,7 @@
  * Hero Section Component (src/components/Hero.jsx)
  * ==============================================================================
  * Purpose: Elevated monochrome studio portrait with progressive blur fade,
- *          concise opening intro, threshold auto-opening Hero About, and jumps.
+ *          concise opening intro, first-scroll inline About reveal, and jumps.
  * ==============================================================================
  */
 
@@ -12,10 +12,11 @@ import { ArrowUpRight, ChevronDown, ChevronUp } from 'lucide-react';
 import NeuralBackground from './NeuralBackground';
 
 export default function Hero({ profile }) {
-  const [scrollAutoOpen, setScrollAutoOpen] = useState(false);
-  const [manualOverride, setManualOverride] = useState(null);
-  const wasBelowOpenThreshold = useRef(true);
-  const wasAtTop = useRef(true);
+  const [showMoreAbout, setShowMoreAbout] = useState(false);
+  const isOpenRef = useRef(false);
+  const lockScrollUntilRef = useRef(0);
+  const leftHeroTopRef = useRef(false);
+  const touchStartYRef = useRef(null);
 
   const activeProfile =
     profile && (profile.name || profile.title || profile.bio)
@@ -35,35 +36,81 @@ export default function Hero({ profile }) {
         .filter(Boolean)
     : [];
 
+  const updateAboutOpen = (next) => {
+    isOpenRef.current = next;
+    setShowMoreAbout(next);
+  };
+
   useEffect(() => {
     if (aboutParagraphs.length === 0) return undefined;
 
-    const handleScroll = () => {
+    const handleWheel = (e) => {
       const y = window.scrollY;
+      const now = performance.now();
 
-      if (y >= 24 && wasBelowOpenThreshold.current) {
-        wasBelowOpenThreshold.current = false;
-        wasAtTop.current = false;
-        setScrollAutoOpen(true);
-        setManualOverride(null);
-      } else if (y < 10 && !wasAtTop.current) {
-        wasAtTop.current = true;
-        wasBelowOpenThreshold.current = true;
-        setScrollAutoOpen(false);
-        setManualOverride(null);
-      } else if (y < 24) {
-        wasBelowOpenThreshold.current = true;
+      if (y <= 14 && e.deltaY > 4 && !isOpenRef.current) {
+        e.preventDefault();
+        updateAboutOpen(true);
+        lockScrollUntilRef.current = now + 550;
+        return;
+      }
+
+      if (y <= 14 && e.deltaY > 0 && now < lockScrollUntilRef.current) {
+        e.preventDefault();
+        return;
+      }
+
+      if (y <= 4 && e.deltaY < -6 && isOpenRef.current && now >= lockScrollUntilRef.current) {
+        updateAboutOpen(false);
       }
     };
 
-    handleScroll();
+    const handleTouchStart = (e) => {
+      if (window.scrollY <= 14 && !isOpenRef.current && e.touches.length === 1) {
+        touchStartYRef.current = e.touches[0].clientY;
+      } else {
+        touchStartYRef.current = null;
+      }
+    };
+
+    const handleTouchMove = (e) => {
+      if (touchStartYRef.current === null || e.touches.length !== 1) return;
+      const dy = touchStartYRef.current - e.touches[0].clientY;
+      if (dy > 16 && window.scrollY <= 14 && !isOpenRef.current) {
+        e.preventDefault();
+        updateAboutOpen(true);
+        lockScrollUntilRef.current = performance.now() + 550;
+        touchStartYRef.current = null;
+      }
+    };
+
+    const handleScroll = () => {
+      const y = window.scrollY;
+      if (y >= 48) {
+        leftHeroTopRef.current = true;
+      } else if (y <= 4 && leftHeroTopRef.current) {
+        leftHeroTopRef.current = false;
+        if (isOpenRef.current) {
+          updateAboutOpen(false);
+        }
+      }
+    };
+
+    window.addEventListener('wheel', handleWheel, { passive: false });
+    window.addEventListener('touchstart', handleTouchStart, { passive: true });
+    window.addEventListener('touchmove', handleTouchMove, { passive: false });
     window.addEventListener('scroll', handleScroll, { passive: true });
-    return () => window.removeEventListener('scroll', handleScroll);
+
+    return () => {
+      window.removeEventListener('wheel', handleWheel);
+      window.removeEventListener('touchstart', handleTouchStart);
+      window.removeEventListener('touchmove', handleTouchMove);
+      window.removeEventListener('scroll', handleScroll);
+    };
   }, [aboutParagraphs.length]);
 
-  const showMoreAbout = manualOverride !== null ? manualOverride : scrollAutoOpen;
-
   const scrollToSection = (id) => {
+    lockScrollUntilRef.current = 0;
     const el = document.getElementById(id);
     if (el) {
       el.scrollIntoView({ behavior: 'smooth' });
@@ -88,7 +135,9 @@ export default function Hero({ profile }) {
       {/* Subtle monochrome atmospheric network & architectural grid */}
       <div className="hero-grid-overlay" aria-hidden="true" />
       <div className="hero-ambient-glow" aria-hidden="true" />
-      <NeuralBackground density="low" opacity={0.22} />
+      <div className="hero-neural-mask" aria-hidden="true">
+        <NeuralBackground density="low" opacity={0.22} />
+      </div>
 
       {/* Editorial Frame Directly Over Blurred Dark Gradient */}
       <div className="hero-editorial-frame">
@@ -120,7 +169,7 @@ export default function Hero({ profile }) {
               <button
                 type="button"
                 className={`hero-jump-link hero-about-toggle ${showMoreAbout ? 'is-open' : ''}`}
-                onClick={() => setManualOverride(!showMoreAbout)}
+                onClick={() => updateAboutOpen(!isOpenRef.current)}
                 aria-expanded={showMoreAbout}
               >
                 <span>{showMoreAbout ? 'Hide About' : 'More About Me'}</span>

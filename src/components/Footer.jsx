@@ -3,6 +3,7 @@ import { GithubIcon, LinkedinIcon } from './Icons';
 
 export default function Footer({ profile, showHorizon = false }) {
   const scrollToTop = () => {
+    window.dispatchEvent(new CustomEvent('portfolio:return-top'));
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -55,8 +56,10 @@ export default function Footer({ profile, showHorizon = false }) {
           </div>
 
           <div className="footer-horizon-foreground">
-            <span className="footer-horizon-eyebrow">OPEN TO AI / ML INTERNSHIPS</span>
-            <h2 className="footer-horizon-heading">Let&apos;s build something intelligent.</h2>
+            <h2 className="footer-horizon-heading">
+              <span>Let&apos;s build something intelligent.</span>
+              <span className="footer-sit-anchor" aria-hidden="true" />
+            </h2>
 
             <div className="footer-horizon-cta-row">
               {emailItem && (
@@ -102,11 +105,6 @@ export default function Footer({ profile, showHorizon = false }) {
             />
           </div>
           <span className="brand-text">{nameToDisplay}</span>
-          {profile?.location && (
-            <span className="footer-location-dot" aria-hidden="true">
-              · {profile.location}
-            </span>
-          )}
         </div>
 
         <div className="footer-actions">

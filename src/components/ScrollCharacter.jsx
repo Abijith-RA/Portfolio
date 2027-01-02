@@ -373,6 +373,16 @@ export default function ScrollCharacter({ currentView = 'home' }) {
     };
 
     let currentZone = 'navbar';
+    let isReturningToTop = false;
+    let upwardAccum = 0;
+    let downwardAccum = 0;
+
+    const handleReturnTop = () => {
+      isReturningToTop = true;
+      upwardAccum = 0;
+      downwardAccum = 0;
+    };
+    window.addEventListener('portfolio:return-top', handleReturnTop);
 
     const eduState = {
       currentIdx: 0
@@ -404,6 +414,8 @@ export default function ScrollCharacter({ currentView = 'home' }) {
       pitchX: 0,
       jumpBlend: 0,
       sitBlend: 0,
+      sitTypeBlend: 0,
+      sitWaveBlend: 0,
       shadowOpacity: 0.16
     };
 
@@ -458,6 +470,9 @@ export default function ScrollCharacter({ currentView = 'home' }) {
       const expEl = document.getElementById('experience');
       const projEl = document.getElementById('projects');
       const skillsEl = document.getElementById('skills');
+      const footerSeatEl =
+        document.querySelector('#contact .footer-sit-anchor') ||
+        document.querySelector('#contact .footer-horizon-heading');
       const arenaEl = document.querySelector('#skills .skills-arena-container');
 
       const distToTrack = navTrackX - cur.px;
@@ -480,7 +495,7 @@ export default function ScrollCharacter({ currentView = 'home' }) {
 
       // 1. Check Skill Bubbles Arena (#skills) — Jump only once container reaches close below navbar
       let inSkills = false;
-      if (skillsEl && arenaEl) {
+      if (!isReturningToTop && skillsEl && arenaEl) {
         const arenaRect = arenaEl.getBoundingClientRect();
         const skillsTriggerTop = currentZone === 'skills' ? vh * 0.68 : vh * 0.38;
         const skillsMinBottom = currentZone === 'skills' ? vh * 0.24 : vh * 0.45;
@@ -643,7 +658,7 @@ export default function ScrollCharacter({ currentView = 'home' }) {
 
       // 1b. Check What I've Built (#projects) — Hop across visible cards then stay on All Projects button
       let inProjects = false;
-      if (!inSkills && projEl) {
+      if (!isReturningToTop && !inSkills && projEl) {
         const cardEls = Array.from(projEl.querySelectorAll('.project-simple-card'));
         const allBtn = projEl.querySelector('.projects-side-btn');
         if (cardEls.length > 0) {
@@ -718,7 +733,7 @@ export default function ScrollCharacter({ currentView = 'home' }) {
 
       // 2. Check Experience (#experience) — Leap onto each company's empty workstation seat & code
       let inExperience = false;
-      if (!inSkills && !inProjects && expEl) {
+      if (!isReturningToTop && !inSkills && !inProjects && expEl) {
         const seatEls = Array.from(expEl.querySelectorAll('.exp-seat-anchor'));
         if (seatEls.length > 0) {
           const seats = seatEls.map((el) => {
@@ -773,8 +788,29 @@ export default function ScrollCharacter({ currentView = 'home' }) {
         window.dispatchEvent(new CustomEvent('portfolio:experience-seat', { detail: { index: -1 } }));
       }
 
-      // 3. Check Knowledge Path (#education) — Stand near the graduation node on each card, jump only when reached
-      if (!inSkills && !inProjects && !inExperience && eduEl) {
+      // 3. Check Footer Horizon Seat (#contact) BEFORE Knowledge Path when scrolled near the bottom
+      let inFooter = false;
+      if (!isReturningToTop && !inSkills && !inProjects && !inExperience && footerSeatEl) {
+        const sr = footerSeatEl.getBoundingClientRect();
+        const footerMaxY = currentZone === 'footer' ? safeMaxY - 8 : vh * 0.92;
+        if (sr.bottom >= safeMinY - 12 && (sr.bottom <= footerMaxY || scrollFrac >= 0.90)) {
+          inFooter = true;
+          desiredZone = 'footer';
+          dest = {
+            px: clamp(sr.left, 44, vw - 44),
+            py: clamp(sr.bottom + 2, safeMinY, safeMaxY - 4),
+            heightPx: 96,
+            yaw: vw <= 767 ? 0.12 : -0.22,
+            pitchX: 0,
+            jumpBlend: 0,
+            shadowOpacity: 0.15,
+            lockTight: true
+          };
+        }
+      }
+
+      // 4. Check Knowledge Path (#education) — Stand near the graduation node on each card, jump only when reached
+      if (!isReturningToTop && !inSkills && !inProjects && !inExperience && !inFooter && eduEl) {
         const cardEls = Array.from(eduEl.querySelectorAll('.roadmap-card'));
         const headingEl = eduEl.querySelector('.section-title');
         const headingRect = headingEl ? headingEl.getBoundingClientRect() : null;
@@ -855,6 +891,26 @@ export default function ScrollCharacter({ currentView = 'home' }) {
       const scrollDelta = scrollY - prevScrollY;
       prevScrollY = scrollY;
 
+      if (scrollDelta < 0) {
+        upwardAccum += -scrollDelta;
+        downwardAccum = 0;
+        if (currentZone === 'footer' && upwardAccum >= 12) {
+          isReturningToTop = true;
+        }
+      } else if (scrollDelta > 0) {
+        downwardAccum += scrollDelta;
+        upwardAccum = 0;
+        if (downwardAccum >= 18) {
+          isReturningToTop = false;
+        }
+      }
+
+      if (scrollY <= 24) {
+        isReturningToTop = false;
+        upwardAccum = 0;
+        downwardAccum = 0;
+      }
+
       if (Math.abs(scrollDelta) > 0.35) {
         scrollGraceTimer = 0.28;
         runDir = scrollDelta > 0 ? 1 : -1;
@@ -906,7 +962,11 @@ export default function ScrollCharacter({ currentView = 'home' }) {
       }
 
       const targetSit = currentZone === 'experience' && !activeJump.active ? 1 : 0;
+      const targetTypeSit = targetSit;
+      const targetWave = currentZone === 'footer' && !activeJump.active ? 1 : 0;
       cur.sitBlend = damp(cur.sitBlend, targetSit, targetSit > cur.sitBlend ? 9 : 12, dt);
+      cur.sitTypeBlend = damp(cur.sitTypeBlend, targetTypeSit, 9, dt);
+      cur.sitWaveBlend = damp(cur.sitWaveBlend, targetWave, 7, dt);
 
       // Compute calm, scroll-proportional locomotion intensity (slow stroll on gentle scroll)
       const horizVel = Math.abs(cur.px - prevX) / dt;
@@ -932,6 +992,8 @@ export default function ScrollCharacter({ currentView = 'home' }) {
         const stride = strideSin * runAmt;
         const jb = cur.jumpBlend;
         const sb = cur.sitBlend * (1 - jb);
+        const sw = cur.sitWaveBlend * (1 - jb);
+        const waveSin = Math.sin(time * 5.2);
 
         const runBounce = (1 - Math.abs(strideCos)) * runAmt * 0.036;
         const idleBreath = Math.sin(time * 2.1) * 0.007 * (1 - runAmt) * (1 - jb) * (1 - sb);
@@ -946,24 +1008,29 @@ export default function ScrollCharacter({ currentView = 'home' }) {
         rigBones.head.rotation.y = Math.sin(time * 1.1) * 0.07 * (1 - runAmt * 0.6) * (1 - jb) * (1 - sb);
         const standHeadX = lerp(-runAmt * 0.10 + Math.sin(time * 2.1) * 0.025, 0.08, jb);
         rigBones.head.rotation.x = lerp(standHeadX, 0.1 + Math.sin(time * 2.4) * 0.03, sb);
+        rigBones.head.rotation.z = Math.sin(time * 2.6) * 0.06 * sw;
 
-        // Upper arms hang comfortably at idle, pump while running, raise on jump, or tuck beside ribs toward keyboard when seated
+        // Upper arms hang comfortably at idle, pump while running, raise on jump, tuck when seated, or wave hi/tata when standing at Footer
+        const baseRightArmZ = lerp(lerp(-0.32, 0.82, jb), 0.85 + waveSin * 0.2, sw);
+        const baseRightArmX = lerp(lerp(stride * 0.72, -0.45, jb), -0.45, sw);
         rigBones.leftArm.rotation.z = lerp(lerp(0.32, -0.82, jb), 0.48, sb);
-        rigBones.rightArm.rotation.z = lerp(lerp(-0.32, 0.82, jb), -0.48, sb);
-        const typingL = -0.48 + Math.sin(time * 8.5) * 0.025;
-        const typingR = -0.48 + Math.cos(time * 8.5) * 0.025;
-        rigBones.leftArm.rotation.x = lerp(lerp(-stride * 0.72, -0.45, jb), typingL, sb);
-        rigBones.rightArm.rotation.x = lerp(lerp(stride * 0.72, -0.45, jb), typingR, sb);
+        rigBones.rightArm.rotation.z = lerp(baseRightArmZ, -0.48, sb);
+        rigBones.leftArm.rotation.x = lerp(lerp(-stride * 0.72, -0.45, jb), -0.48 + Math.sin(time * 8.5) * 0.025, sb);
+        rigBones.rightArm.rotation.x = lerp(baseRightArmX, -0.48 + Math.cos(time * 8.5) * 0.025, sb);
 
-        // Elbows bend forward ~90° at desk height and bring hands inward over the laptop keyboard
+        // Elbows bend smoothly during running/jump, bend up for friendly wave in Footer, or type in Training
         const leftElbowFlex = lerp(0.18 + Math.max(0, strideSin) * 0.72 * runAmt, 0.55, jb);
-        const rightElbowFlex = lerp(0.18 + Math.max(0, -strideSin) * 0.72 * runAmt, 0.55, jb);
+        const rightElbowFlex = lerp(
+          lerp(0.18 + Math.max(0, -strideSin) * 0.72 * runAmt, 0.55, jb),
+          1.32,
+          sw
+        );
         const finalElbowL = lerp(leftElbowFlex, 1.04 + Math.sin(time * 10) * 0.05, sb);
         const finalElbowR = lerp(rightElbowFlex, 1.04 + Math.cos(time * 10) * 0.05, sb);
         rigBones.leftForearm.rotation.x = -finalElbowL;
         rigBones.rightForearm.rotation.x = -finalElbowR;
         rigBones.leftForearm.rotation.z = lerp(0, 0.22, sb);
-        rigBones.rightForearm.rotation.z = lerp(0, -0.22, sb);
+        rigBones.rightForearm.rotation.z = lerp(waveSin * 0.36 * sw, -0.22, sb);
         rigBones.leftForearm.rotation.y = finalElbowL * lerp(0.38, 0.08, sb);
         rigBones.rightForearm.rotation.y = -finalElbowR * lerp(0.38, 0.08, sb);
 
@@ -1004,6 +1071,7 @@ export default function ScrollCharacter({ currentView = 'home' }) {
     return () => {
       isDisposed = true;
       if (rafId) cancelAnimationFrame(rafId);
+      window.removeEventListener('portfolio:return-top', handleReturnTop);
       window.removeEventListener('resize', handleResize);
       renderer.dispose();
       if (window.__characterArenaLanding) {

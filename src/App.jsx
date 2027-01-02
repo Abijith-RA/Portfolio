@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, lazy, Suspense } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { usePortfolioData } from './hooks/usePortfolioData';
 
 import Navbar from './components/Navbar';
@@ -9,10 +9,9 @@ import SkillsSection from './components/SkillsSection';
 import ExperienceTimeline from './components/ExperienceTimeline';
 import EducationSection from './components/EducationSection';
 import Footer from './components/Footer';
+import ScrollCharacter from './components/ScrollCharacter';
 
 import './App.css';
-
-const ScrollCharacter = lazy(() => import('./components/ScrollCharacter'));
 
 function getViewFromLocation() {
   if (typeof window === 'undefined') return 'home';
@@ -88,9 +87,7 @@ export default function App() {
   return (
     <div className="portfolio-app">
       {/* Scroll-Choreographed 3D Companion */}
-      <Suspense fallback={null}>
-        <ScrollCharacter currentView={currentView} />
-      </Suspense>
+      <ScrollCharacter currentView={currentView} />
 
       {/* Top Navigation Header */}
       <Navbar
