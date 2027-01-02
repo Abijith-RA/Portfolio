@@ -140,13 +140,16 @@ export function parseProfileMarkdown(raw) {
   const { intro, sections } = splitHeadingSections(cleaned);
   const { fields, description: introBody } = parseFieldsAndBody(intro);
 
-  let bio = fields.bio || fields.about || fields.summary || introBody || '';
+  let bio = fields.bio || fields.summary || introBody || '';
+  let about = fields.about || '';
   const stats = [];
 
   for (const section of sections) {
     const titleLower = section.heading.toLowerCase();
-    if (titleLower === 'bio' || titleLower === 'about' || titleLower === 'summary') {
+    if (titleLower === 'bio' || titleLower === 'summary') {
       if (section.body) bio = section.body;
+    } else if (titleLower === 'about' || titleLower === 'story') {
+      if (section.body) about = section.body;
     } else if (titleLower === 'stats') {
       for (const line of section.body.split('\n')) {
         const bullet = line.match(/^\s*[-*]\s+(.+)$/);
@@ -168,6 +171,7 @@ export function parseProfileMarkdown(raw) {
     name: fields.name || fields.full_name || fields.display_name || '',
     title: fields.title || fields.role || fields.headline || fields.job_title || '',
     bio,
+    about,
     location: fields.location || fields.address || fields.city || '',
     email: fields.email || fields.contact_email || '',
     phone: fields.phone || fields.mobile || fields.phone_number || '',
@@ -196,6 +200,35 @@ export function parseProjectsMarkdown(raw) {
     const parsedOrder = rawOrder !== '' ? Number(rawOrder) : NaN;
     const order = Number.isFinite(parsedOrder) && parsedOrder > 0 ? parsedOrder : Number.POSITIVE_INFINITY;
 
+    const rawRepos = fields.repos || fields.repositories || fields.github_links || '';
+    const repos = rawRepos
+      ? rawRepos
+          .split(',')
+          .map((entry) => {
+            const parts = entry.split('|').map((s) => s.trim());
+            if (parts.length >= 2 && parts[1]) {
+              return { label: parts[0], url: parts[1] };
+            }
+            const url = parts[0];
+            return url ? { label: 'Source Code', url } : null;
+          })
+          .filter(Boolean)
+      : [];
+
+    const rawUse = fields.use || fields.app || fields.tool || fields.try || '';
+    const rawDemo = rawUse || fields.demo || fields.link || fields.demo_url || fields.live_url || fields.url || '';
+    let link = '';
+    let linkLabel = rawUse ? 'Use Tool' : 'Live Demo';
+    if (rawDemo) {
+      const parts = rawDemo.split('|').map((s) => s.trim());
+      if (parts.length >= 2 && parts[1]) {
+        linkLabel = parts[0];
+        link = parts[1];
+      } else {
+        link = parts[0];
+      }
+    }
+
     return {
       id: idx + 1,
       order,
@@ -207,7 +240,9 @@ export function parseProjectsMarkdown(raw) {
       start_year: fields.year || fields.start_year || '',
       tech_stack: techStack,
       github: fields.github || fields.github_url || fields.repo || fields.repo_url || '',
-      link: fields.demo || fields.link || fields.demo_url || fields.live_url || fields.url || '',
+      repos,
+      link,
+      linkLabel,
       image_url: fields.image || fields.image_url || fields.cover || fields.cover_image || '',
       featured: parseBooleanFlag(fields.featured || fields.show_on_home)
     };

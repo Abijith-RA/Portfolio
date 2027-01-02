@@ -21,7 +21,12 @@
 - Matplotlib
 - Machine Learning
 - Deep Learning
+- ANN
+- CNN
+- Keras
+- TensorFlow
 
 ## Tools & Platforms
 - Git
 - GitHub
+- Docker

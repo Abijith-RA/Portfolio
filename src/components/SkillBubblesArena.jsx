@@ -82,21 +82,32 @@ export default function SkillBubblesArena({ skills = [] }) {
       if (width === 0 || height === 0) return;
 
       const isMobile = width <= 768;
+      const total = displaySkills.length;
+      const baseHeight = isMobile ? 430 : 500;
+      const extraThreshold = isMobile ? 12 : 14;
+      const perRowCount = isMobile ? 3 : 4;
+      const extraRows = total > extraThreshold ? Math.ceil((total - extraThreshold) / perRowCount) : 0;
+      const dynamicHeight = baseHeight + Math.min(isMobile ? 160 : 150, extraRows * (isMobile ? 44 : 46));
+      if (container.style.height !== `${dynamicHeight}px`) {
+        container.style.height = `${dynamicHeight}px`;
+        height = canvas.height = dynamicHeight;
+      }
+
       const pad = isMobile ? 45 : 75;
       const usableW = Math.max(100, width - pad * 2);
       const usableH = Math.max(100, height - pad * 2);
-      const total = displaySkills.length;
 
       const cols = Math.ceil(Math.sqrt(total * (usableW / usableH)));
       const rows = Math.ceil(total / cols);
       const cellW = usableW / cols;
       const cellH = usableH / rows;
+      const radiusScale = total > 14 ? Math.max(0.74, 1 - (total - 14) * 0.02) : 1;
 
       nodes = displaySkills.map((s, idx) => {
         const text = s.name;
         const radius = isMobile
-          ? Math.max(38, Math.min(54, text.length * 5 + 18))
-          : Math.max(44, Math.min(64, text.length * 5.8 + 22));
+          ? Math.max(30, Math.min(52, (text.length * 5 + 18) * radiusScale))
+          : Math.max(34, Math.min(60, (text.length * 5.8 + 22) * radiusScale));
 
         const col = idx % cols;
         const row = Math.floor(idx / cols);
@@ -566,9 +577,10 @@ export default function SkillBubblesArena({ skills = [] }) {
         ctx.save();
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.font = `600 ${currentRadius < 48 ? 13.5 : 15}px "Inter", system-ui, sans-serif`;
+        const fontPx = currentRadius < 40 ? 12 : currentRadius < 48 ? 13.5 : 15;
+        ctx.font = `600 ${fontPx}px "Inter", system-ui, sans-serif`;
         ctx.fillStyle = n.isHovered || n.energy > 0.2 ? '#ffffff' : '#e4e4e7';
-        ctx.fillText(n.name, n.x, n.y);
+        ctx.fillText(n.name, n.x, n.y, currentRadius * 1.72);
         ctx.restore();
       }
 

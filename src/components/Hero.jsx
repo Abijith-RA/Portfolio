@@ -2,23 +2,66 @@
  * ==============================================================================
  * Hero Section Component (src/components/Hero.jsx)
  * ==============================================================================
- * Purpose: Elevated monochrome studio portrait with progressive blur fade and
- *          translucent frosted-obsidian editorial glass panel.
+ * Purpose: Elevated monochrome studio portrait with progressive blur fade,
+ *          concise opening intro, threshold auto-opening Hero About, and jumps.
  * ==============================================================================
  */
 
-import { ArrowUpRight } from 'lucide-react';
+import { useState, useEffect, useRef } from 'react';
+import { ArrowUpRight, ChevronDown, ChevronUp } from 'lucide-react';
 import NeuralBackground from './NeuralBackground';
 
 export default function Hero({ profile }) {
+  const [scrollAutoOpen, setScrollAutoOpen] = useState(false);
+  const [manualOverride, setManualOverride] = useState(null);
+  const wasBelowOpenThreshold = useRef(true);
+  const wasAtTop = useRef(true);
+
   const activeProfile =
     profile && (profile.name || profile.title || profile.bio)
       ? profile
       : {
           name: 'ABIJITH R A',
-          title: 'Machine Learning Enthusiast',
-          bio: 'Aspiring AI/ML professional passionate about developing intelligent, data-driven solutions. Skilled in machine learning, deep learning, and Python, with a strong focus on building practical models.'
+          title: 'AI/ML Engineer',
+          bio: "I'm an AI/ML engineer in training with a long-standing passion for computers. A self-learner who is always eager to pick up new skills, I'm putting consistent effort into machine learning and building projects as I learn.",
+          about: ''
         };
+
+  const aboutParagraphs = activeProfile.about
+    ? String(activeProfile.about)
+        .trim()
+        .split(/\n\s*\n/)
+        .map((p) => p.trim())
+        .filter(Boolean)
+    : [];
+
+  useEffect(() => {
+    if (aboutParagraphs.length === 0) return undefined;
+
+    const handleScroll = () => {
+      const y = window.scrollY;
+
+      if (y >= 24 && wasBelowOpenThreshold.current) {
+        wasBelowOpenThreshold.current = false;
+        wasAtTop.current = false;
+        setScrollAutoOpen(true);
+        setManualOverride(null);
+      } else if (y < 10 && !wasAtTop.current) {
+        wasAtTop.current = true;
+        wasBelowOpenThreshold.current = true;
+        setScrollAutoOpen(false);
+        setManualOverride(null);
+      } else if (y < 24) {
+        wasBelowOpenThreshold.current = true;
+      }
+    };
+
+    handleScroll();
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    return () => window.removeEventListener('scroll', handleScroll);
+  }, [aboutParagraphs.length]);
+
+  const showMoreAbout = manualOverride !== null ? manualOverride : scrollAutoOpen;
 
   const scrollToSection = (id) => {
     const el = document.getElementById(id);
@@ -57,7 +100,33 @@ export default function Hero({ profile }) {
         <div className="hero-lower-column">
           {activeProfile.bio && <p className="hero-bio">{activeProfile.bio}</p>}
 
+          {aboutParagraphs.length > 0 && (
+            <div
+              className={`hero-more-about-wrap ${showMoreAbout ? 'is-open' : ''}`}
+              aria-hidden={!showMoreAbout}
+            >
+              <div className="hero-more-about">
+                {aboutParagraphs.map((para, idx) => (
+                  <p key={idx} className="hero-more-about-text">
+                    {para}
+                  </p>
+                ))}
+              </div>
+            </div>
+          )}
+
           <div className="hero-section-jumps">
+            {aboutParagraphs.length > 0 && (
+              <button
+                type="button"
+                className={`hero-jump-link hero-about-toggle ${showMoreAbout ? 'is-open' : ''}`}
+                onClick={() => setManualOverride(!showMoreAbout)}
+                aria-expanded={showMoreAbout}
+              >
+                <span>{showMoreAbout ? 'Hide About' : 'More About Me'}</span>
+                {showMoreAbout ? <ChevronUp size={13} /> : <ChevronDown size={13} />}
+              </button>
+            )}
             <button
               type="button"
               className="hero-jump-link"

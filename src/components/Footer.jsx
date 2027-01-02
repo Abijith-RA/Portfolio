@@ -1,7 +1,7 @@
-import { ArrowUp, Mail, BookOpen, Award } from 'lucide-react';
+import { ArrowUp, ArrowUpRight, Mail, BookOpen, Award } from 'lucide-react';
 import { GithubIcon, LinkedinIcon } from './Icons';
 
-export default function Footer({ profile }) {
+export default function Footer({ profile, showHorizon = false }) {
   const scrollToTop = () => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -15,38 +15,77 @@ export default function Footer({ profile }) {
           : `mailto:${profile.email}`
         : null,
       label: 'Email',
-      icon: <Mail size={16} />
+      icon: <Mail size={15} />
     },
     {
       key: 'linkedin',
       url: profile?.linkedin || profile?.linkedin_url,
       label: 'LinkedIn',
-      icon: <LinkedinIcon size={16} />
+      icon: <LinkedinIcon size={15} />
     },
     {
       key: 'github',
       url: profile?.github || profile?.github_url,
       label: 'GitHub',
-      icon: <GithubIcon size={16} />
+      icon: <GithubIcon size={15} />
     },
     {
       key: 'kaggle',
       url: profile?.kaggle || profile?.kaggle_url,
       label: 'Kaggle',
-      icon: <Award size={16} />
+      icon: <Award size={15} />
     },
     {
       key: 'scholar',
       url: profile?.scholar || profile?.scholar_url,
       label: 'Scholar',
-      icon: <BookOpen size={16} />
+      icon: <BookOpen size={15} />
     }
   ].filter((item) => item.url && String(item.url).trim() !== '');
 
-  const nameToDisplay = profile?.name || 'ABIJITH R A';
+  const nameToDisplay = (profile?.name || 'ABIJITH R A').toUpperCase();
+  const emailItem = socialLinks.find((item) => item.key === 'email');
 
   return (
-    <footer id="contact" className="footer-wrapper">
+    <footer id="contact" className={`footer-wrapper ${showHorizon ? 'has-horizon' : ''}`}>
+      {showHorizon && (
+        <div className="footer-horizon-band">
+          <div className="footer-horizon-watermark" aria-hidden="true">
+            {nameToDisplay}
+          </div>
+
+          <div className="footer-horizon-foreground">
+            <span className="footer-horizon-eyebrow">OPEN TO AI / ML INTERNSHIPS</span>
+            <h2 className="footer-horizon-heading">Let&apos;s build something intelligent.</h2>
+
+            <div className="footer-horizon-cta-row">
+              {emailItem && (
+                <a href={emailItem.url} className="footer-horizon-primary">
+                  <Mail size={14} />
+                  <span>Email Me</span>
+                  <ArrowUpRight size={13} />
+                </a>
+              )}
+              {socialLinks
+                .filter((item) => item.key !== 'email')
+                .map((link) => (
+                  <a
+                    key={link.key}
+                    href={link.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="footer-link-pill"
+                    aria-label={link.label}
+                  >
+                    {link.icon}
+                    <span>{link.label}</span>
+                  </a>
+                ))}
+            </div>
+          </div>
+        </div>
+      )}
+
       <div className="footer-content">
         <div className="footer-brand">
           <div className="brand-icon">
@@ -62,25 +101,37 @@ export default function Footer({ profile }) {
               }}
             />
           </div>
-          <span className="brand-text">{nameToDisplay.toUpperCase()}</span>
+          <span className="brand-text">{nameToDisplay}</span>
+          {profile?.location && (
+            <span className="footer-location-dot" aria-hidden="true">
+              · {profile.location}
+            </span>
+          )}
         </div>
 
         <div className="footer-actions">
-          {socialLinks.map((link) => (
-            <a
-              key={link.key}
-              href={link.url}
-              target={link.key === 'email' ? '_self' : '_blank'}
-              rel="noopener noreferrer"
-              className="footer-link-pill"
-              aria-label={link.label}
-            >
-              {link.icon}
-              <span>{link.label}</span>
-            </a>
-          ))}
+          {!showHorizon &&
+            socialLinks.map((link) => (
+              <a
+                key={link.key}
+                href={link.url}
+                target={link.key === 'email' ? '_self' : '_blank'}
+                rel="noopener noreferrer"
+                className="footer-link-pill"
+                aria-label={link.label}
+              >
+                {link.icon}
+                <span>{link.label}</span>
+              </a>
+            ))}
 
-          <button onClick={scrollToTop} className="btn-scroll-top" aria-label="Back to top" title="Back to top">
+          <button
+            type="button"
+            onClick={scrollToTop}
+            className="btn-scroll-top"
+            aria-label="Back to top"
+            title="Back to top"
+          >
             <ArrowUp size={16} />
           </button>
         </div>

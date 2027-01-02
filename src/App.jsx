@@ -126,7 +126,7 @@ export default function App() {
       )}
 
       {/* Page Footer */}
-      <Footer profile={profile} />
+      <Footer profile={profile} showHorizon={currentView === 'home'} />
     </div>
   );
 }

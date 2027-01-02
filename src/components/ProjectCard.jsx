@@ -1,110 +1,110 @@
-import { ExternalLink, GraduationCap, Building2, Sparkles, UserCheck } from 'lucide-react';
+import { ArrowUpRight, ExternalLink, FolderGit2 } from 'lucide-react';
 import { GithubIcon } from './Icons';
 import { useScrollReveal } from '../hooks/useScrollReveal';
 
-function getTypeIcon(typeStr = '') {
-  const t = typeStr.toLowerCase();
-  if (t.includes('college') || t.includes('academic') || t.includes('university')) {
-    return <GraduationCap size={12} />;
-  }
-  if (t.includes('company') || t.includes('work') || t.includes('industry')) {
-    return <Building2 size={12} />;
-  }
-  if (t.includes('research') || t.includes('ai') || t.includes('ml')) {
-    return <Sparkles size={12} />;
-  }
-  return <UserCheck size={12} />;
-}
-
-export default function ProjectCard({ project, index = 0 }) {
+export default function ProjectCard({ project, index = 0, disableReveal = false }) {
   const reveal = useScrollReveal({
     direction: 'up',
-    delay: (index % 3) * 90,
-    duration: 500
+    delay: (index % 3) * 80,
+    duration: 450
   });
 
   const githubUrl = project.github || project.github_url || project.repo_url;
+  const repoLinks =
+    Array.isArray(project.repos) && project.repos.length > 0
+      ? project.repos
+      : githubUrl
+        ? [{ label: 'Source Code', url: githubUrl }]
+        : [];
   const demoUrl = project.link || project.demo_url || project.live_url || project.url;
+  const demoLabel = project.linkLabel || 'Live Demo';
   const typeLabel = project.project_type || project.status || project.context || project.type;
   const hasCustomImage = Boolean(project.image_url && String(project.image_url).trim() !== '');
+  const techStack = Array.isArray(project.tech_stack) ? project.tech_stack : [];
 
   return (
     <article
-      ref={reveal.ref}
-      style={reveal.style}
-      className={`project-showcase-card ${hasCustomImage ? 'has-image' : 'no-image'}`}
+      ref={disableReveal ? undefined : reveal.ref}
+      style={disableReveal ? undefined : reveal.style}
+      className="project-simple-card"
     >
+      <header className="project-card-topbar">
+        <div className="project-card-eyebrow">
+          <FolderGit2 size={13} className="project-card-icon" aria-hidden="true" />
+          <span>{project.category || 'Project'}</span>
+          {typeLabel && (
+            <>
+              <span className="project-card-sep" aria-hidden="true">/</span>
+              <span className="project-card-type">{typeLabel}</span>
+            </>
+          )}
+        </div>
+        {project.start_year && (
+          <span className="project-simple-year">{project.start_year}</span>
+        )}
+      </header>
+
       {hasCustomImage && (
-        <div className="project-showcase-media">
+        <div className="project-simple-media">
           <img
             src={project.image_url}
             alt={project.title}
-            className="project-showcase-img"
+            className="project-simple-img"
             loading="lazy"
           />
         </div>
       )}
 
-      <div className="project-showcase-body">
-        <div className="project-showcase-top">
-          <div className="project-showcase-meta">
-            <span className="card-category">{project.category || 'Project'}</span>
-            {typeLabel && (
-              <span className="project-type-chip">
-                {getTypeIcon(typeLabel)}
-                <span>{typeLabel}</span>
-              </span>
-            )}
-            {project.start_year && (
-              <span className="project-year-inline">{project.start_year}</span>
-            )}
-          </div>
-        </div>
+      <div className="project-simple-body">
+        <h3 className="project-simple-title">{project.title}</h3>
+        <p className="project-simple-desc">{project.description}</p>
+      </div>
 
-        <h3 className="card-title">{project.title}</h3>
-        <p className="card-description">{project.description}</p>
-
-        <div className="project-showcase-footer">
-          {Array.isArray(project.tech_stack) && project.tech_stack.length > 0 && (
-            <div className="tech-stack-container">
-              {project.tech_stack.map((tech, idx) => (
-                <span key={idx} className="tech-pill">
+      {(techStack.length > 0 || repoLinks.length > 0 || demoUrl) && (
+        <footer className="project-simple-footer">
+          {techStack.length > 0 && (
+            <div className="project-simple-tags">
+              {techStack.map((tech, idx) => (
+                <span key={idx} className="project-simple-tag">
                   {tech}
                 </span>
               ))}
             </div>
           )}
 
-          {(githubUrl || demoUrl) && (
-            <div className="card-actions">
-              {githubUrl && (
+          {(repoLinks.length > 0 || demoUrl) && (
+            <div className="project-simple-actions">
+              {repoLinks.map((repo, idx) => (
                 <a
-                  href={githubUrl}
+                  key={repo.url || idx}
+                  href={repo.url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="card-btn-outline"
-                  aria-label="View Source Code"
+                  className="project-link-btn"
+                  aria-label={`View ${repo.label}`}
                 >
-                  <GithubIcon size={15} />
-                  <span>Source Code</span>
+                  <GithubIcon size={14} />
+                  <span>{repo.label}</span>
+                  <ArrowUpRight size={13} />
                 </a>
-              )}
+              ))}
               {demoUrl && (
                 <a
                   href={demoUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="card-btn-primary"
-                  aria-label="View Live Demo"
+                  className="project-link-btn is-primary"
+                  aria-label={demoLabel}
                 >
-                  <ExternalLink size={15} />
-                  <span>Live Demo</span>
+                  <ExternalLink size={14} />
+                  <span>{demoLabel}</span>
+                  <ArrowUpRight size={13} />
                 </a>
               )}
             </div>
           )}
-        </div>
-      </div>
+        </footer>
+      )}
     </article>
   );
 }

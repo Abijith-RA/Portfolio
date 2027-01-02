@@ -12,7 +12,8 @@
   Year: 2026
   Tech: Python, PyTorch, React
   GitHub: https://github.com/Abijith-RA/your-repo
-  Demo: https://your-demo-link.com
+  Repos: User App | https://..., Delivery App | https://...  (optional multi-repo list)
+  Demo: https://your-demo-link.com  (or Use: https://... for "Use Tool" button)
   Image: https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?q=80&w=800&auto=format&fit=crop
   Featured: true
 
@@ -26,15 +27,55 @@
   ============================================================================
 -->
 
-## RapidFill: Emergency Fuel Delivery UserApp
+## TrustLink: Phishing URL Detector
 Number: 1
-Category: Mobile App
-Type: College Project
-Year: 2025
-Tech: Flutter, Dart, Firebase Authentication, Cloud Firestore, Google Maps, Geolocator
-GitHub: https://github.com/Abijith-RA/final-year-fuel-app-user
+Category: ML
+Type: Personal Project
+Year: 2026
+Tech: Python, XGBoost, scikit-learn, TF-IDF, FastAPI, pandas
+GitHub: https://github.com/Abijith-RA/TrustLink
 Demo:
 Image:
 Featured: true
 
-RapidFill is a fuel delivery app for drivers who run out of petrol or diesel, especially late at night. Users register, share their current location, choose a nearby fuel station and place an order. They can then check fuel prices, follow the delivery status and give feedback. Payment is made directly to the delivery person. It was built as my Diploma in Computer Engineering project.
+An end-to-end machine learning web application that detects whether a URL is genuine, suspicious, or a phishing link. Built with an XGBoost and scikit-learn TF-IDF pipeline trained on 235k+ cleaned URLs and served through FastAPI, the feature extractor analyzes 27 structural signals—including Punycode decoding, mixed-script inspection, Unicode confusable skeleton mapping to catch IDN homograph attacks, brand typosquatting, and domain entropy.
+
+## PDF Studio: Browser-Based PDF Editor
+Number: 2
+Category: Web Tool
+Type: Personal Project
+Year: 2026
+Tech: React 19, TypeScript, Vite, Tailwind CSS, pdfjs-dist, pdf-lib
+GitHub: https://github.com/Abijith-RA/PDF_Studio
+Use: https://pdfstudio-edit.vercel.app
+Image:
+Featured: true
+
+An open-source, client-side PDF editor created through AI-assisted development using React 19, TypeScript, pdfjs-dist, and pdf-lib. Handles inline text editing, flattened redaction, annotations, signatures, cropping, and multi-PDF merge/split entirely in local browser memory with zero file uploads.
+
+## TaskTrack: Learning Module & Exam Tracker
+Number: 3
+Category: Web Tool
+Type: Personal Project
+Year: 2026
+Tech: React 19, Vite, Tailwind CSS, Supabase, pdfjs-dist, jsPDF
+GitHub: https://github.com/Abijith-RA/Task_Track
+Use: https://abijith-ra.github.io/Task_Track/
+Image:
+Featured: true
+
+Built originally for personal study and shared with bootcamp learners on GitHub Pages. A React and Supabase web tool with Google OAuth and Postgres Row-Level Security for tracking structured module, topic, and subtopic checklists—imported manually, from structured text, or via client-side PDF parsing—complete with study links, PDF export, and an exam marks calculator to plan pass scores.
+
+## RapidFill: Emergency Fuel Delivery System
+Number: 4
+Category: Mobile App · 3 Apps
+Type: College Project
+Year: 2025
+Tech: Flutter, Dart, Firebase Authentication, Cloud Firestore, Google Maps, Geolocator
+GitHub: https://github.com/Abijith-RA/final-year-fuel-app-user
+Repos: User App | https://github.com/Abijith-RA/final-year-fuel-app-user, Delivery App | https://github.com/Abijith-RA/final-year-fuel-app-delivery, Admin App | https://github.com/Abijith-RA/final-year-fuel-app-admin
+Demo:
+Image:
+Featured: true
+
+A 3-app emergency fuel delivery suite (User, Delivery, and Admin) built for my Diploma in Computer Engineering project. Drivers who run out of petrol or diesel—especially late at night—use the User App to register, share live location, select a nearby fuel station, check prices, place orders, track delivery status, and give feedback with cash payment on delivery, while riders and station operators manage dispatches and platform control through the Delivery and Admin apps.

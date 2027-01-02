@@ -382,6 +382,11 @@ export default function ScrollCharacter({ currentView = 'home' }) {
       currentIdx: 0
     };
 
+    const projState = {
+      stepIdx: 0,
+      timer: 0
+    };
+
     const bubbleHop = {
       initialized: false,
       phase: 'stand',
@@ -451,6 +456,7 @@ export default function ScrollCharacter({ currentView = 'home' }) {
 
       const eduEl = document.getElementById('education');
       const expEl = document.getElementById('experience');
+      const projEl = document.getElementById('projects');
       const skillsEl = document.getElementById('skills');
       const arenaEl = document.querySelector('#skills .skills-arena-container');
 
@@ -635,9 +641,84 @@ export default function ScrollCharacter({ currentView = 'home' }) {
         }
       }
 
+      // 1b. Check What I've Built (#projects) — Hop across visible cards then stay on All Projects button
+      let inProjects = false;
+      if (!inSkills && projEl) {
+        const cardEls = Array.from(projEl.querySelectorAll('.project-simple-card'));
+        const allBtn = projEl.querySelector('.projects-side-btn');
+        if (cardEls.length > 0) {
+          const cardStops = cardEls
+            .map((el) => {
+              const r = el.getBoundingClientRect();
+              return {
+                x: clamp(r.left + r.width * 0.5, 44, vw - 44),
+                y: r.top + 2,
+                top: r.top,
+                heightPx: 96,
+                yaw: 0.22
+              };
+            })
+            .filter((s) => s.top >= safeMinY - 12 && s.top <= safeMaxY - 24);
+
+          const firstCardTop = cardEls[0].getBoundingClientRect().top;
+          const projMaxTop = currentZone === 'projects' ? vh * 0.72 : vh * 0.54;
+
+          if (cardStops.length > 0 && firstCardTop >= safeMinY - 12 && firstCardTop <= projMaxTop) {
+            const stops = [...cardStops];
+            if (allBtn) {
+              const br = allBtn.getBoundingClientRect();
+              if (br.top >= navRect.bottom + 88 && br.top <= safeMaxY - 24) {
+                stops.push({
+                  x: clamp(br.left + br.width * 0.5, 44, vw - 44),
+                  y: br.top + 2,
+                  top: br.top,
+                  heightPx: 88,
+                  yaw: -0.22
+                });
+              }
+            }
+
+            inProjects = true;
+            desiredZone = 'projects';
+
+            if (currentZone !== 'projects') {
+              projState.stepIdx = 0;
+              projState.timer = 0;
+            } else {
+              projState.stepIdx = clamp(projState.stepIdx, 0, stops.length - 1);
+              if (!activeJump.active && projState.stepIdx < stops.length - 1) {
+                projState.timer += dt;
+                if (projState.timer >= 0.95) {
+                  projState.stepIdx += 1;
+                  projState.timer = 0;
+                  startTimedJump('projects', 0.74, 76, false);
+                }
+              }
+            }
+
+            const activeStop = stops[clamp(projState.stepIdx, 0, stops.length - 1)];
+            dest = {
+              px: activeStop.x,
+              py: activeStop.y,
+              heightPx: activeStop.heightPx,
+              yaw: activeStop.yaw,
+              pitchX: 0,
+              jumpBlend: 0,
+              shadowOpacity: 0.18,
+              lockTight: true
+            };
+          }
+        }
+      }
+
+      if (!inProjects) {
+        projState.stepIdx = 0;
+        projState.timer = 0;
+      }
+
       // 2. Check Experience (#experience) — Leap onto each company's empty workstation seat & code
       let inExperience = false;
-      if (!inSkills && expEl) {
+      if (!inSkills && !inProjects && expEl) {
         const seatEls = Array.from(expEl.querySelectorAll('.exp-seat-anchor'));
         if (seatEls.length > 0) {
           const seats = seatEls.map((el) => {
@@ -693,7 +774,7 @@ export default function ScrollCharacter({ currentView = 'home' }) {
       }
 
       // 3. Check Knowledge Path (#education) — Stand near the graduation node on each card, jump only when reached
-      if (!inSkills && !inExperience && eduEl) {
+      if (!inSkills && !inProjects && !inExperience && eduEl) {
         const cardEls = Array.from(eduEl.querySelectorAll('.roadmap-card'));
         const headingEl = eduEl.querySelector('.section-title');
         const headingRect = headingEl ? headingEl.getBoundingClientRect() : null;

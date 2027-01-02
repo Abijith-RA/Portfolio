@@ -1,32 +1,32 @@
-import { useState, useMemo } from 'react';
+import { useMemo } from 'react';
 import { ArrowRight } from 'lucide-react';
 import ProjectCard from './ProjectCard';
 import SectionWrapper from './SectionWrapper';
 import { useInteractiveText } from '../hooks/useInteractiveText';
 
 export default function ProjectsGrid({ projects, onNavigateProjects }) {
-  const [selectedCategory, setSelectedCategory] = useState('All');
   const { styleProps: headingStyleProps } = useInteractiveText(12, 6);
 
   const homeProjects = useMemo(() => {
     if (!projects || !Array.isArray(projects)) return [];
     const featured = projects.filter((p) => p.featured);
-    return featured.length > 0 ? featured : projects;
+    const list = featured.length > 0 ? featured : projects;
+    return list.slice(0, 3);
   }, [projects]);
-
-  const categories = useMemo(() => {
-    const set = new Set(homeProjects.map((p) => p.category).filter(Boolean));
-    return ['All', ...Array.from(set)];
-  }, [homeProjects]);
-
-  const filteredProjects = useMemo(() => {
-    if (selectedCategory === 'All') return homeProjects;
-    return homeProjects.filter((p) => p.category === selectedCategory);
-  }, [homeProjects, selectedCategory]);
 
   if (!homeProjects || homeProjects.length === 0) {
     return null;
   }
+
+  const totalCount = Array.isArray(projects) ? projects.length : homeProjects.length;
+  const hiddenCount = Math.max(0, totalCount - homeProjects.length);
+
+  const gridCountClass =
+    homeProjects.length === 1
+      ? 'is-single'
+      : homeProjects.length === 2
+        ? 'is-pair'
+        : 'is-trio';
 
   return (
     <SectionWrapper id="projects">
@@ -36,35 +36,26 @@ export default function ProjectsGrid({ projects, onNavigateProjects }) {
         </h2>
 
         {onNavigateProjects && (
-          <button
-            type="button"
-            className="projects-side-btn"
-            onClick={onNavigateProjects}
-          >
-            <span>All Projects</span>
-            <ArrowRight size={15} />
-          </button>
+          <div className="projects-head-right">
+            <span className="projects-head-wing" aria-hidden="true" />
+            <button
+              type="button"
+              className="projects-side-btn"
+              onClick={onNavigateProjects}
+            >
+              <span>{hiddenCount > 0 ? `Explore All ${totalCount}` : 'All Projects'}</span>
+              {hiddenCount > 0 && (
+                <span className="projects-btn-badge">+{hiddenCount} more</span>
+              )}
+              <ArrowRight size={14} className="projects-btn-arrow" />
+            </button>
+          </div>
         )}
       </div>
 
-      {/* Category Filter Tabs */}
-      {categories.length > 2 && (
-        <div className="category-tabs">
-          {categories.map((cat) => (
-            <button
-              key={cat}
-              className={`tab-btn ${selectedCategory === cat ? 'active' : ''}`}
-              onClick={() => setSelectedCategory(cat)}
-            >
-              <span>{cat}</span>
-            </button>
-          ))}
-        </div>
-      )}
-
-      {/* Projects List */}
-      <div className="projects-auto-grid">
-        {filteredProjects.map((project, idx) => (
+      {/* Top 3 Featured Projects in One Row; Full Catalog on /projects */}
+      <div className={`projects-auto-grid ${gridCountClass}`}>
+        {homeProjects.map((project, idx) => (
           <ProjectCard key={project.id || project.title} project={project} index={idx} />
         ))}
       </div>
